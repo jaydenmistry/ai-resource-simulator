@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Owner: agent 1. Use these via Tailwind classes
+ * (bg-paper, text-ink, text-muted, border-line, bg-card, text-accent, bg-kind-provider ...)
+ * instead of hard-coded colors so the app reads as one experience.
+ * Light theme only: the app is presented on a classroom projector.
+ */
+:root {
+  --paper: #f6f3ec;
+  --card: #ffffff;
+  --ink: #1c1a17;
+  --muted: #5f5a51;
+  --line: #d9d3c7;
+  --accent: #b5462b; /* Georgia red clay */
+  --accent-ink: #ffffff;
+  --good: #2f6b3a;
+  --warn: #9a6200;
+  --bad: #a32a1f;
+
+  /* Evidence kinds — must stay visually distinct on the receipt */
+  --kind-provider: #1f5fa8; /* reported by the API for this answer */
+  --kind-reference: #8a5a00; /* published figure for another model/workload */
+  --kind-modelled: #6b3fa0; /* our estimate with a range */
+  --kind-qualitative: #5f5a51; /* not quantifiable per answer */
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-kind-provider: var(--kind-provider);
+  --color-kind-reference: var(--kind-reference);
+  --color-kind-modelled: var(--kind-modelled);
+  --color-kind-qualitative: var(--kind-qualitative);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
