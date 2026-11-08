@@ -87,8 +87,25 @@ cd .worktrees/<name> && npm ci
 | 1 (orchestrator) | main checkout / `main` | everything else: `src/lib/types.ts`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/town/page.tsx`, `src/app/sources/page.tsx`, `src/components/shell/**`, `globals.css`, Docker, README, package files |
 
 - If you need a change in a file you don't own, message ai-resource-simulator-1 with the exact change.
-- Commit on your branch with clear messages. **Don't push or merge to main.** I integrate.
-- When done, message ai-resource-simulator-1 with: branch name, final commit hash, what works, what
+
+### Git rules (from Jayden, mandatory)
+
+- Commit early and often: many small commits, each covering one clear change.
+- Every commit message is a **single, simple, lowercase line with an empty body**.
+  Examples: `add dockerfile`, `show water estimate`, `fix budget reset`. Use `git commit -m "..."` only.
+- **No `Co-authored-by` trailer or any other Claude signature.** `.claude/settings.json` disables
+  attribution. After your first commit, verify with `git log -1 --format='%B'` that the message is
+  exactly the one line, and amend it if anything else appears.
+- You may push to `main` directly when your work is ready, provided commits are preserved
+  (no squash, no history rewriting, no force-push):
+  ```
+  npm run lint && npm run typecheck && npm test && npm run build   # all must pass
+  git fetch origin && git rebase origin/main      # your own unpushed commits only
+  git push origin HEAD:main
+  ```
+  If the push is rejected because main moved, fetch, rebase, re-run checks, and push again.
+  Only push files you own.
+- When done, message ai-resource-simulator-1 with: branch name, final commit hash (and whether it is on main), what works, what
   you tested (commands you actually ran and their results), and open issues.
 
 ## Interfaces (already on main)
