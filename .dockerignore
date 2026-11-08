@@ -18,3 +18,4 @@ docs
 Dockerfile
 .dockerignore
 npm-debug.log*
+playwright.config.ts
