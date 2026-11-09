@@ -77,7 +77,7 @@ export const REFERENCES = {
       "Our assumption, derived from Google's median Gemini Apps prompt. Google did not publish token counts or a per-token figure.",
     sourceIds: ["google-2025-gemini-footprint"],
     caveat:
-      "Google never said how many tokens its median prompt produced, so we assume 300–1,000. The app runs a small 'Flash-Lite' model that is probably more efficient than the Gemini Apps median, so the central value probably overstates it.",
+      "Google never said how many tokens its median prompt produced, so we assume 300–1,000. The app uses a small, low-cost Gemini Flash model that is probably more efficient than the Gemini Apps median, so the central value probably overstates it. Only generated tokens are counted, not the prompt you type: prompts here are capped short, so that effect is small.",
     derivation:
       "Central: 0.24 Wh ÷ an assumed 500 output tokens. High: 0.24 Wh ÷ 300 tokens. Low: Google's narrow 'existing approach' figure (0.10 Wh, AI chips only, most efficient data centers) ÷ 1,000 tokens.",
   },
