@@ -1,0 +1,208 @@
+/**
+ * Town scenario: all data and copy for /town. Owner: agent 3.
+ * The town, people, and numbers are fictional and illustrative.
+ * Keep every user-facing string here so the plain-language copy pass can edit one file.
+ */
+
+export type GroupId = "hospital" | "school" | "farms" | "personal";
+
+export interface TownUse {
+  id: string;
+  /** Short name of the use, e.g. "Sepsis early warning". */
+  label: string;
+  /** Credits this use needs on top of the uses before it in the same group. */
+  cost: number;
+  /** One-line human consequence while the use is funded. */
+  onText: string;
+  /** One-line human consequence while the use is not funded. */
+  offText: string;
+}
+
+export interface TownGroup {
+  id: GroupId;
+  name: string;
+  icon: string;
+  /** Who this group serves, shown under the name. */
+  who: string;
+  /** Uses in priority order: the first unlocks first as credits rise. */
+  uses: readonly TownUse[];
+}
+
+export const TOWN = {
+  name: "Sweetgum Ford",
+  state: "Georgia",
+  year: 2046,
+  population: "11,000",
+} as const;
+
+/** Daily budget in illustrative compute credits. */
+export const BUDGET = 100;
+/** Credits move in steps of this size. */
+export const STEP = 5;
+
+export const GROUPS: readonly TownGroup[] = [
+  {
+    id: "hospital",
+    name: "Hospital",
+    icon: "🏥",
+    who: "Sweetgum Ford Regional, 60 beds",
+    uses: [
+      {
+        id: "stroke-triage",
+        label: "Overnight stroke-scan triage",
+        cost: 15,
+        onText: "Night stroke scans are read in 20 minutes instead of 3 hours.",
+        offText: "Night stroke scans wait up to 3 hours for a radiologist.",
+      },
+      {
+        id: "sepsis-warning",
+        label: "Sepsis early warning",
+        cost: 15,
+        onText: "Nurses get a sepsis alert about 6 hours before a patient crashes.",
+        offText: "Sepsis is caught at the next bedside check, hours later.",
+      },
+      {
+        id: "discharge-translation",
+        label: "Discharge papers translated",
+        cost: 10,
+        onText: "Patients go home with care instructions in Spanish, Vietnamese, or Korean.",
+        offText: "Patients who don't read English go home with an English-only printout.",
+      },
+    ],
+  },
+  {
+    id: "school",
+    name: "School",
+    icon: "📚",
+    who: "Sweetgum Ford K–12, 1,800 students",
+    uses: [
+      {
+        id: "reading-tutor",
+        label: "Reading tutor",
+        cost: 15,
+        onText: "140 kids reading below grade level get a tutor session today.",
+        offText: "140 kids behind in reading skip their tutor session today.",
+      },
+      {
+        id: "math-practice",
+        label: "Math practice that adapts",
+        cost: 10,
+        onText: "Middle schoolers get math practice that slows down when they're stuck.",
+        offText: "Every middle schooler gets the same math worksheet.",
+      },
+      {
+        id: "essay-feedback",
+        label: "Feedback on college essays",
+        cost: 10,
+        onText: "Juniors get notes on their college essays tonight.",
+        offText: "College essays wait a week for one overworked English teacher.",
+      },
+    ],
+  },
+  {
+    id: "farms",
+    name: "Local farms",
+    icon: "🌾",
+    who: "42 family farms and peach orchards",
+    uses: [
+      {
+        id: "drought-irrigation",
+        label: "Drought irrigation schedule",
+        cost: 10,
+        onText: "Smart watering saves about 2 million gallons of water today.",
+        offText: "Farms water on a fixed timer and waste about 2 million gallons.",
+      },
+      {
+        id: "frost-alerts",
+        label: "Frost alerts",
+        cost: 5,
+        onText: "Peach growers get a text 4 hours before tonight's frost.",
+        offText: "Peach growers find the frost when they see it on the blossoms.",
+      },
+      {
+        id: "crop-disease",
+        label: "Crop-disease photo check",
+        cost: 10,
+        onText: "Farmers photograph a leaf and learn in a minute if it's blight.",
+        offText: "Leaf samples go by mail to the extension office: a 5-day wait.",
+      },
+      {
+        id: "harvest-forecast",
+        label: "Harvest forecast for the co-op",
+        cost: 15,
+        onText: "The farm co-op knows its harvest size and gets fair prices from buyers.",
+        offText: "The co-op guesses its harvest size and bargains blind.",
+      },
+    ],
+  },
+  {
+    id: "personal",
+    name: "Personal chatbots",
+    icon: "💬",
+    who: "Everyone's own AI assistant",
+    uses: [
+      {
+        id: "homework-help",
+        label: "Homework help",
+        cost: 10,
+        onText: "2,000 residents can get homework help tonight.",
+        offText: "Homework help is off tonight for 2,000 residents.",
+      },
+      {
+        id: "job-applications",
+        label: "Job applications",
+        cost: 10,
+        onText: "Job seekers get help with résumés and cover letters.",
+        offText: "Job seekers write résumés and cover letters on their own today.",
+      },
+      {
+        id: "everyday-questions",
+        label: "Everyday questions",
+        cost: 10,
+        onText: "Anyone can ask for recipes, directions, and quick answers.",
+        offText: "Everyday questions are paused; the library help desk is open.",
+      },
+      {
+        id: "fun-and-images",
+        label: "Entertainment and AI images",
+        cost: 15,
+        onText: "AI images, stories, and games are on for fun.",
+        offText: "AI images, stories, and games are off today.",
+      },
+    ],
+  },
+];
+
+/** UI copy for the simulator. */
+export const COPY = {
+  fictionalBadge: "Fictional town · illustrative numbers",
+  framing: (demand: number) =>
+    `It's ${TOWN.year}. ${TOWN.name} gets ${BUDGET} compute credits today. Demand is ${demand}. You decide who gets what.`,
+  why: "Every AI answer draws power and water, so the town shares one daily budget, the way towns ration water in a drought.",
+  remainingLabel: "credits remaining",
+  remainingOf: `of ${BUDGET}`,
+  shortfall: (demand: number) => `${demand - BUDGET} credits of requests will go unfunded.`,
+  unspent: (n: number) => `${n} credits are unspent. Nobody gets them.`,
+  allSpent: "All credits are spent. To give more, take some from another group first.",
+  reset: "Reset to even split",
+  decrease: (group: string) => `Take ${STEP} credits from ${group}`,
+  increase: (group: string) => `Give ${STEP} credits to ${group}`,
+  blockedBudget: "No credits left. Take some from another group first.",
+  blockedFull: "Fully funded. More credits would do nothing here.",
+  blockedEmpty: "This group has nothing left to take.",
+  creditsOf: (credits: number, demand: number) => `${credits} of ${demand} needed`,
+  nextUnlock: (needed: number, label: string) => `${needed} more unlocks: ${label}`,
+  allOn: "Everything this group asked for is funded.",
+  on: "ON",
+  off: "OFF",
+  justOn: "Just turned on",
+  justOff: "Just turned off",
+  changesTitle: "What changed from the even split",
+  changesEmpty: "Every group has 25 credits. Move some and see who gains and who loses.",
+  noUseChanged: (needed: number, label: string) => `Nothing changes yet. ${needed} more unlocks: ${label}.`,
+  noUseChangedLoss: "Nothing turned off yet.",
+  lastMoveTitle: "Just now",
+  lastMoveNone: (group: string, sign: string) => `${group} ${sign}${STEP}: no use crossed a line.`,
+  reflection: `Every credit you give is one someone else doesn't get. You're choosing for ${TOWN.population} neighbors.`,
+  groupsLabel: "Town groups",
+} as const;
