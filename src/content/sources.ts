@@ -100,6 +100,22 @@ export const SOURCES: Source[] = [
       "Company page. The page doesn't say how much of the growth is data centers, so we don't put a number on that.",
   },
 
+  {
+    id: "ajc-2025-psc-irp",
+    short: "AJC (2025)",
+    title: "PSC OKs energy plan for Georgia Power, locking in reliance on fossil fuels",
+    authors: "Kann, D.",
+    year: 2025,
+    publisher: "The Atlanta Journal-Constitution, 15 July 2025",
+    url: "https://www.ajc.com/business/2025/07/psc-oks-energy-plan-for-georgia-power-locking-in-reliance-on-fossil-fuels",
+    type: "news",
+    supports:
+      "Georgia Power's forecast of 8,200 MW of new peak demand by winter 2031 is 'nearly all of it from data centers', and PSC staff questioned whether that demand will materialize.",
+    verified: true,
+    notes:
+      "News report. The 'nearly all from data centers' wording is the reporter's. Utility Dive (Walton, 16 July 2025, https://www.utilitydive.com/news/georgia-power-irp-coal-gas-plants-data-centers/753170/) quotes the PSC: staff and the company 'disagreed over the amount of new energy large load customers were expected to consume', 'although both sides did agree it would be significant.'",
+  },
+
   // ---- Sources from Jayden's proposal ----
   {
     id: "tahmid-upaul-2026-water-policy",
