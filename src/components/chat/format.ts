@@ -8,15 +8,17 @@ function num(n: number): string {
   return n.toLocaleString("en-US", { maximumSignificantDigits: 2 });
 }
 
-/** "0.1–0.5 Wh", "0.24 Wh", "146 tokens", or "" for qualitative lines. */
-export function formatLineValue(line: ReceiptLine): string {
+/** Central value with unit: "0.072 Wh", "146 tokens"; "" for qualitative lines. */
+export function formatCentral(line: ReceiptLine): string {
   if (line.value === null) return "";
-  const unit = line.unit ? ` ${line.unit}` : "";
+  return `${num(line.value)}${line.unit ? ` ${line.unit}` : ""}`;
+}
+
+/** Range as "low–high unit", or null when there is no distinct range. */
+export function formatRange(line: ReceiptLine): string | null {
   const { low, high } = line;
-  if (low !== undefined && high !== undefined && num(low) !== num(high)) {
-    return `${num(low)}–${num(high)}${unit}`;
-  }
-  return `${num(line.value)}${unit}`;
+  if (line.value === null || low === undefined || high === undefined || num(low) === num(high)) return null;
+  return `${num(low)}–${num(high)}${line.unit ? ` ${line.unit}` : ""}`;
 }
 
 export const CATEGORY_ORDER: ReceiptCategory[] = ["usage", "electricity", "water", "minerals"];
