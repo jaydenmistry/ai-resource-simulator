@@ -103,3 +103,55 @@ describe("exampleReceipt", () => {
     expect(e.lines.find((l) => l.id === "tokens")!.value).toBe(EXAMPLE_USAGE.totalTokens);
   });
 });
+
+describe("methodology v1.0 formula", () => {
+  const line = (u: TokenUsage, lineId: string) => computeReceipt({ usage: u, model: "m" }).lines.find((l) => l.id === lineId)!;
+  const u150: TokenUsage = { promptTokens: 40, outputTokens: 150, totalTokens: 190 };
+
+  it("matches the spec's worked example for 150 output tokens", () => {
+    const e = line(u150, "energy");
+    expect(e.value).toBeCloseTo(0.072, 6);
+    expect(e.low).toBeCloseTo(0.015, 6);
+    expect(e.high).toBeCloseTo(0.12, 6);
+    const on = line(u150, "water_onsite");
+    expect(on.value).toBeCloseTo(0.072 * 1.08, 6);
+    expect(on.low).toBeCloseTo(0.015 * 1.08, 6);
+    expect(on.high).toBeCloseTo(0.12 * 1.08, 6);
+    const off = line(u150, "water_offsite");
+    expect(off.value).toBeCloseTo(0.072 * 1.6, 6);
+    expect(off.low).toBeCloseTo(0.015 * 1.3, 6);
+    expect(off.high).toBeCloseTo(0.12 * 2.3, 6);
+  });
+
+  it("counts thinking tokens but not prompt tokens", () => {
+    const withThoughts = line({ promptTokens: 999, outputTokens: 100, thoughtsTokens: 50, totalTokens: 1149 }, "energy");
+    expect(withThoughts.value).toBeCloseTo(0.072, 6);
+  });
+
+  it("gives zeros for zero generated tokens", () => {
+    const z = line({ promptTokens: 5, outputTokens: 0, totalTokens: 5 }, "water_offsite");
+    expect([z.value, z.low, z.high]).toEqual([0, 0, 0]);
+  });
+
+  it("keeps the published reference as context with its own kind", () => {
+    const r = line(u150, "reference");
+    expect(r.kind).toBe("published_reference");
+    expect(r.value).toBe(0.24);
+    expect(r.unit).toBe("Wh");
+  });
+
+  it("minerals cite Crawford and Google", () => {
+    expect(line(u150, "minerals").sourceIds).toEqual(["crawford-2021-atlas", "google-2025-gemini-footprint"]);
+  });
+});
+
+describe("comparisonFor", () => {
+  it("uses Google's TV and drop comparisons", async () => {
+    const { comparisonFor } = await import("./comparisons");
+    const lines = computeReceipt({ usage: { promptTokens: 1, outputTokens: 150, totalTokens: 151 }, model: "m" }).lines;
+    expect(comparisonFor(lines.find((l) => l.id === "energy")!)).toBe("about 2.6 seconds of a 100 W TV");
+    expect(comparisonFor(lines.find((l) => l.id === "water_offsite")!)).toBe("about 2.3 drops of water");
+    expect(comparisonFor(lines.find((l) => l.id === "tokens")!)).toBeNull();
+    expect(comparisonFor(lines.find((l) => l.id === "minerals")!)).toBeNull();
+  });
+});
