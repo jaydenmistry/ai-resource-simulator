@@ -1,38 +1,62 @@
 import Link from "next/link";
 import { getSource } from "@/content/sources";
+import { comparisonFor } from "@/lib/receipt/comparisons";
 import type { EvidenceKind, Receipt, ReceiptLine } from "@/lib/types";
-import { CATEGORY_LABEL, formatLineValue, groupLines, KIND_CLASSES, KIND_INFO } from "./format";
+import { CATEGORY_LABEL, formatCentral, formatRange, groupLines, KIND_CLASSES, KIND_INFO } from "./format";
+
+/** Short per-line caveats shown on the receipt itself. */
+const LINE_CAVEAT: Record<string, string> = {
+  water_offsite: "Assumes Georgia's power grid. We can't confirm where Google ran this answer.",
+};
 
 function KindBadge({ kind }: { kind: EvidenceKind }) {
   return (
     <span
-      className={`inline-block rounded px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider ${KIND_CLASSES[kind].badge}`}
+      className={`inline-block shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase ${KIND_CLASSES[kind].badge}`}
     >
       {KIND_INFO[kind].badge}
     </span>
   );
 }
 
+function SourceLinks({ ids }: { ids: string[] }) {
+  return ids.map((id) => (
+    <Link key={id} href={`/sources#${id}`} className="text-accent underline underline-offset-2">
+      {getSource(id)?.short ?? id}
+    </Link>
+  ));
+}
+
 function Line({ line }: { line: ReceiptLine }) {
-  const value = formatLineValue(line);
+  const central = formatCentral(line);
+  const range = formatRange(line);
+  const comparison = comparisonFor(line);
+  const caveat = LINE_CAVEAT[line.id];
   return (
     <li className={`border-l-4 py-2 pl-3 ${KIND_CLASSES[line.kind].edge}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="min-w-0 flex-1 basis-48">{line.label}</span>
-        {value ? (
-          <span className="text-lg font-bold whitespace-nowrap">{value}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span className="min-w-0 flex-1 basis-44">{line.label}</span>
+        {central ? (
+          <span className="text-xl font-bold whitespace-nowrap">
+            {line.kind === "modelled_estimate" && "≈ "}
+            {central}
+          </span>
         ) : (
-          <span className="text-muted italic">not quantifiable</span>
+          <span className="text-muted italic">no number</span>
         )}
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+      {(range || comparison) && (
+        <p className="text-right text-sm text-muted">
+          {range && <span className="whitespace-nowrap">range {range}</span>}
+          {range && comparison && " · "}
+          {comparison}
+        </p>
+      )}
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <KindBadge kind={line.kind} />
-        {line.sourceIds.map((id) => (
-          <Link key={id} href={`/sources#${id}`} className="text-accent underline underline-offset-2">
-            {getSource(id)?.short ?? id}
-          </Link>
-        ))}
+        <SourceLinks ids={line.sourceIds} />
       </div>
+      {caveat && <p className="mt-1 text-sm text-muted">{caveat}</p>}
       {line.note && (
         <details className="mt-1 text-sm">
           <summary className="cursor-pointer text-muted select-none hover:text-ink">What does this mean?</summary>
@@ -45,7 +69,7 @@ function Line({ line }: { line: ReceiptLine }) {
 
 export function KindLegend() {
   return (
-    <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+    <ul className="grid gap-1.5 text-sm">
       {(Object.keys(KIND_INFO) as EvidenceKind[]).map((k) => (
         <li key={k} className="flex items-start gap-2">
           <KindBadge kind={k} />
@@ -62,13 +86,15 @@ function Rule() {
 
 export default function ReceiptView({ receipt }: { receipt: Receipt }) {
   const when = new Date(receipt.generatedAt);
+  const cost = receipt.lines.filter((l) => l.kind !== "published_reference");
+  const context = receipt.lines.filter((l) => l.kind === "published_reference");
   return (
     <section
       aria-label={receipt.isExample ? "Example resource receipt" : "Resource receipt for this answer"}
       className="mx-auto w-full max-w-xl bg-card px-4 py-5 font-mono text-ink shadow-md ring-1 ring-line sm:px-6"
     >
       <header className="text-center">
-        <p className="text-xl font-bold tracking-[0.3em]">RECEIPT</p>
+        <p className="text-2xl font-bold tracking-[0.3em]">RECEIPT</p>
         <p className="text-sm text-muted">What it took to answer you</p>
         {receipt.isExample && (
           <p className="mt-2 rounded bg-warn px-2 py-1 text-sm font-bold tracking-wider text-card uppercase">
@@ -87,7 +113,7 @@ export default function ReceiptView({ receipt }: { receipt: Receipt }) {
           </time>
         </dd>
       </dl>
-      {groupLines(receipt.lines).map((g) => (
+      {groupLines(cost).map((g) => (
         <div key={g.category}>
           <Rule />
           <h3 className="mb-1 text-sm font-bold tracking-widest text-muted uppercase">{CATEGORY_LABEL[g.category]}</h3>
@@ -98,11 +124,24 @@ export default function ReceiptView({ receipt }: { receipt: Receipt }) {
           </ul>
         </div>
       ))}
+      {context.length > 0 && (
+        <>
+          <Rule />
+          <div className="rounded border-2 border-dashed border-kind-reference p-2">
+            <h3 className="mb-1 text-sm font-bold tracking-widest text-muted uppercase">For context, not this answer</h3>
+            <ul className="flex flex-col gap-1">
+              {context.map((l) => (
+                <Line key={l.id} line={l} />
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
       <Rule />
       <KindLegend />
       <Rule />
       <p className="text-center text-xs text-muted">
-        Computed by this app, not by the chatbot · methodology v{receipt.methodologyVersion} ·{" "}
+        Numbers computed by this app, not by the chatbot · methodology v{receipt.methodologyVersion} ·{" "}
         <Link href="/sources" className="underline underline-offset-2">
           how we know
         </Link>
