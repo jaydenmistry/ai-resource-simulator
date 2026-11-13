@@ -1,6 +1,7 @@
 /**
  * Receipt line definitions. Each line is computed from provider usage plus
  * values imported from src/content/methodology.ts only. No numbers live here.
+ * Formula: see the header of methodology.ts (agent 4, methodology v1.0).
  *
  * To change what the receipt shows, edit this list (and methodology.ts).
  * The UI renders whatever lines come back, grouped by category.
@@ -8,46 +9,63 @@
 import { REFERENCES, RECEIPT_NOTES, type ReferenceValue } from "@/content/methodology";
 import type { ReceiptCategory, ReceiptLine, TokenUsage } from "@/lib/types";
 
+export interface Range {
+  value: number;
+  low: number;
+  high: number;
+}
+
 export interface LineContext {
   usage: TokenUsage | null;
   refs: Record<string, ReferenceValue | undefined>;
+  /** Tokens the model generated (output + thinking); null without usage. */
+  generated: number | null;
+  /** Energy estimate, shared by the water lines; null if it can't be computed. */
+  energy: Range | null;
 }
+
+type Built = Omit<ReceiptLine, "id" | "category" | "label" | "note"> & { note?: string };
 
 export interface LineDef {
   id: string;
   category: ReceiptCategory;
   label: string;
-  build(ctx: LineContext): Omit<ReceiptLine, "id" | "category" | "label" | "note"> & { note?: string };
+  build(ctx: LineContext): Built;
 }
 
-const refs = REFERENCES as Record<string, ReferenceValue | undefined>;
+const REFS = REFERENCES as Record<string, ReferenceValue | undefined>;
 
 export function note(id: string, fallback = ""): string {
   return RECEIPT_NOTES[id] ?? fallback;
 }
 
-function rangeOf(r: ReferenceValue) {
-  return { value: r.value, low: r.low ?? r.value, high: r.high ?? r.value };
-}
-
-/** A qualitative stand-in when a needed reference is missing, so the category still appears. */
-function pending(sourceIds: string[]) {
-  return {
-    value: null,
-    unit: "",
-    kind: "qualitative" as const,
-    sourceIds,
-    note: "We don't have a defensible per-answer figure for this yet.",
-  };
+/** A qualitative stand-in when a needed input is missing, so the category still appears. */
+function unavailable(sourceIds: string[], why: string): Built {
+  return { value: null, unit: "", kind: "qualitative", sourceIds, note: why };
 }
 
 function tokenBreakdown(u: TokenUsage): string {
-  const parts = [`${u.promptTokens} in`, `${u.outputTokens} out`];
+  const parts = [`${u.promptTokens} read`, `${u.outputTokens} written`];
   if (u.thoughtsTokens) parts.push(`${u.thoughtsTokens} thinking`);
   return parts.join(", ");
 }
 
-/** PROVISIONAL formula until agent 4's spec lands: one answer ≈ one median Gemini Apps prompt. */
+function uniq(ids: string[]): string[] {
+  return [...new Set(ids)];
+}
+
+export function energyRange(generated: number | null, refs: LineContext["refs"]): Range | null {
+  const f = refs.energyWhPerOutputToken;
+  if (generated === null || !f) return null;
+  return {
+    value: generated * f.value,
+    low: generated * (f.low ?? f.value),
+    high: generated * (f.high ?? f.value),
+  };
+}
+
+const NO_USAGE = "The API didn't report token counts for this answer, so we can't estimate it.";
+
 export const LINE_DEFS: LineDef[] = [
   {
     id: "tokens",
@@ -60,35 +78,53 @@ export const LINE_DEFS: LineDef[] = [
             unit: "tokens",
             kind: "provider_reported",
             sourceIds: [],
-            note: `${note("tokens")} (${tokenBreakdown(usage)})`,
+            note: `${note("tokens")} This answer: ${tokenBreakdown(usage)}.`,
           }
-        : { ...pending([]), note: "The API didn't report token counts for this answer." },
+        : unavailable([], "The API didn't report token counts for this answer."),
   },
   {
     id: "energy",
     category: "electricity",
     label: "Electricity for this answer",
-    build: ({ refs: r }) => {
-      const ref = r.googleMedianPromptEnergyWh;
-      if (!ref) return pending(["google-2025-gemini-footprint"]);
-      return { ...rangeOf(ref), unit: ref.unit, kind: "modelled_estimate", sourceIds: ref.sourceIds };
+    build: ({ energy, refs }) => {
+      const f = refs.energyWhPerOutputToken;
+      if (!energy || !f) return unavailable(["google-2025-gemini-footprint"], NO_USAGE);
+      return { ...energy, unit: "Wh", kind: "modelled_estimate", sourceIds: f.sourceIds };
     },
   },
   {
     id: "water_onsite",
     category: "water",
-    label: "Water for cooling (on-site)",
-    build: ({ refs: r }) => {
-      const ref = r.googleMedianPromptWaterMl;
-      if (!ref) return pending(["google-2025-gemini-footprint"]);
-      return { ...rangeOf(ref), unit: ref.unit, kind: "modelled_estimate", sourceIds: ref.sourceIds };
+    label: "Cooling water at the data center (on-site)",
+    build: ({ energy, refs }) => {
+      const f = refs.onsiteWaterMlPerWh;
+      if (!energy || !f) return unavailable(["google-2025-gemini-footprint"], NO_USAGE);
+      return {
+        value: energy.value * f.value,
+        low: energy.low * f.value,
+        high: energy.high * f.value,
+        unit: "mL",
+        kind: "modelled_estimate",
+        sourceIds: uniq([...f.sourceIds, ...(refs.energyWhPerOutputToken?.sourceIds ?? [])]),
+      };
     },
   },
   {
     id: "water_offsite",
     category: "water",
-    label: "Water to generate the electricity (off-site)",
-    build: () => pending(["google-2025-gemini-footprint"]),
+    label: "Water at power plants making the electricity (off-site)",
+    build: ({ energy, refs }) => {
+      const f = refs.gridWaterMlPerWhGeorgia;
+      if (!energy || !f) return unavailable(["google-2025-gemini-footprint"], NO_USAGE);
+      return {
+        value: energy.value * f.value,
+        low: energy.low * (f.low ?? f.value),
+        high: energy.high * (f.high ?? f.value),
+        unit: "mL",
+        kind: "modelled_estimate",
+        sourceIds: f.sourceIds,
+      };
+    },
   },
   {
     id: "minerals",
@@ -98,22 +134,31 @@ export const LINE_DEFS: LineDef[] = [
       value: null,
       unit: "",
       kind: "qualitative",
-      sourceIds: ["google-2025-gemini-footprint"],
+      sourceIds: ["crawford-2021-atlas", "google-2025-gemini-footprint"],
     }),
+  },
+  {
+    id: "reference",
+    category: "electricity",
+    label: "Google's median Gemini Apps prompt (May 2025)",
+    build: ({ refs }) => {
+      const e = refs.googleMedianPromptEnergyWh;
+      if (!e) return unavailable(["google-2025-gemini-footprint"], "Reference figure unavailable.");
+      return {
+        value: e.value,
+        unit: e.unit,
+        kind: "published_reference",
+        sourceIds: uniq([...e.sourceIds, ...(refs.googleMedianPromptWaterMl?.sourceIds ?? [])]),
+      };
+    },
   },
 ];
 
 export function buildLines(usage: TokenUsage | null, defs: LineDef[] = LINE_DEFS): ReceiptLine[] {
-  const ctx: LineContext = { usage, refs };
+  const generated = usage ? usage.outputTokens + (usage.thoughtsTokens ?? 0) : null;
+  const ctx: LineContext = { usage, refs: REFS, generated, energy: energyRange(generated, REFS) };
   return defs.map((d) => {
-    const built = d.build(ctx);
-    const { note: builtNote, ...rest } = built;
-    return {
-      id: d.id,
-      category: d.category,
-      label: d.label,
-      ...rest,
-      note: builtNote ?? note(d.id),
-    };
+    const { note: builtNote, ...rest } = d.build(ctx);
+    return { id: d.id, category: d.category, label: d.label, ...rest, note: builtNote ?? note(d.id) };
   });
 }
