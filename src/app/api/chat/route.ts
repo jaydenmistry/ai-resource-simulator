@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { chatLimits, handleChat } from "@/lib/server/handleChat";
 
-export const runtime = "nodejs";
+// Runs on the default Node.js runtime. (`export const runtime` is rejected with cacheComponents.)
 
 /** Live Gemini answer + computed resource receipt. See docs/CHAT.md. */
 export async function POST(request: Request) {
