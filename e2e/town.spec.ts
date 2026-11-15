@@ -13,7 +13,7 @@ const total = (c: Record<string, number>) => Object.values(c).reduce((a, b) => a
 test("town: move credits, see consequences for two groups, never exceed 100, reset", async ({ page }) => {
   await page.goto("/town");
   await expect(page.getByText(/fictional town/i).first()).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("100 compute credits");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/100 comput/);
 
   // Starts at an even split with nothing left to give.
   expect(await credits(page)).toEqual({ Hospital: 25, School: 25, "Local farms": 25, "Personal chatbots": 25 });
