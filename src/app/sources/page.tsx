@@ -58,7 +58,7 @@ export default function SourcesPage() {
               {s.heading}
             </a>
           ))}
-          <a href="#method" className="rounded-full border border-line bg-card px-3 py-1 hover:border-accent">The numbers</a>
+          <a href="#numbers" className="rounded-full border border-line bg-card px-3 py-1 hover:border-accent">The numbers</a>
           <a href="#sources" className="rounded-full border border-line bg-card px-3 py-1 hover:border-accent">Sources</a>
         </nav>
       </header>
@@ -75,7 +75,7 @@ export default function SourcesPage() {
         </section>
       ))}
 
-      <section id="method" className="scroll-mt-6">
+      <section id="numbers" className="scroll-mt-6">
         <h2 className="text-2xl font-semibold">The numbers behind every receipt</h2>
         <p className="mt-3 max-w-3xl text-lg leading-relaxed">
           The chatbot never writes its own receipt. Our code takes the token counts Google&rsquo;s API reports for your
