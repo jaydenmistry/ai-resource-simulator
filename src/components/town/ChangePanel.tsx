@@ -14,14 +14,14 @@ export default function ChangePanel({
   lastMoveId: string | null;
 }) {
   return (
-    <section aria-labelledby="town-changes-title" className="rounded-xl border-2 border-ink bg-card p-4">
+    <section aria-labelledby="town-changes-title" className="rounded-xl border-2 border-ink bg-card px-4 py-3">
       <h2 id="town-changes-title" className="text-lg font-bold">
         {COPY.changesTitle}
       </h2>
       {diffs.length === 0 ? (
         <p className="mt-2 text-base text-muted">{COPY.changesEmpty}</p>
       ) : (
-        <ul className="mt-3 flex flex-col gap-3">
+        <ul className="mt-2 flex flex-col gap-2">
           {diffs.map((d) => {
             const group = getGroup(d.id);
             const next = nextUnlock(group, allocation[d.id]);
@@ -29,7 +29,7 @@ export default function ChangePanel({
               <li
                 key={d.id}
                 className={`rounded-lg border-l-4 pl-3 ${d.delta > 0 ? "border-good" : "border-bad"} ${
-                  lastMoveId === d.id ? "bg-paper py-1" : ""
+                  lastMoveId === d.id ? "bg-paper" : ""
                 }`}
               >
                 <div className="flex items-center gap-2 text-base font-bold">
@@ -65,7 +65,7 @@ export default function ChangePanel({
           })}
         </ul>
       )}
-      <p className="mt-4 border-t border-line pt-3 text-sm font-medium text-muted">{COPY.reflection}</p>
+      <p className="mt-3 border-t border-line pt-2 text-sm font-medium text-muted">{COPY.reflection}</p>
     </section>
   );
 }
