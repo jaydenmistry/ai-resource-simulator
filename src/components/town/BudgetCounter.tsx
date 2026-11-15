@@ -1,7 +1,7 @@
 "use client";
 
 import { COPY } from "@/lib/town/scenario";
-import { getGroup, type GroupDiff } from "@/lib/town/model";
+import { getGroup, nextLoss, nextUnlock, type Allocation, type GroupDiff } from "@/lib/town/model";
 import { DeltaChip } from "./ChangePanel";
 
 /** The always-visible "credits remaining" counter, reset button, and the last move in one line. */
@@ -9,6 +9,7 @@ export default function BudgetCounter({
   left,
   demand,
   lastMove,
+  allocation,
   reasonId,
   compact,
   onReset,
@@ -16,6 +17,7 @@ export default function BudgetCounter({
   left: number;
   demand: number;
   lastMove: GroupDiff | null;
+  allocation: Allocation;
   reasonId: string;
   compact?: boolean;
   onReset: () => void;
@@ -51,13 +53,24 @@ export default function BudgetCounter({
       {!compact && <p className="mt-1 text-sm text-muted">{COPY.shortfall(demand)}</p>}
 
       <div aria-live="polite" className="mt-2 min-h-6 border-t border-line pt-2 text-base leading-snug">
-        {lastMove && <LastMove move={lastMove} />}
+        {lastMove && <LastMove move={lastMove} allocation={allocation} />}
       </div>
     </div>
   );
 }
 
-function LastMove({ move }: { move: GroupDiff }) {
+function quietMove(move: GroupDiff, credits: number): string {
+  const group = getGroup(move.id);
+  const none = COPY.lastMoveNone(group.name, move.delta > 0 ? "+" : "−");
+  if (move.delta > 0) {
+    const next = nextUnlock(group, credits);
+    return `${none} ${next ? COPY.lastMoveNextOn(next.needed, next.use.label) : COPY.allOn}`;
+  }
+  const loss = nextLoss(group, credits);
+  return `${none} ${loss ? COPY.lastMoveNextOff(loss.extra, loss.use.label) : COPY.lastMoveNothingOn}`;
+}
+
+function LastMove({ move, allocation }: { move: GroupDiff; allocation: Allocation }) {
   const group = getGroup(move.id);
   const changed = [
     ...move.gained.map((u) => ({ u, on: true })),
@@ -67,7 +80,7 @@ function LastMove({ move }: { move: GroupDiff }) {
     <p>
       <span className="font-bold">{COPY.lastMoveTitle}: </span>
       {changed.length === 0 ? (
-        <span className="text-muted">{COPY.lastMoveNone(group.name, move.delta > 0 ? "+" : "−")}</span>
+        <span>{quietMove(move, allocation[move.id])}</span>
       ) : (
         <>
           <span className="font-semibold">

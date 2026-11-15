@@ -203,6 +203,9 @@ export const COPY = {
   noUseChangedLoss: "Nothing turned off yet.",
   lastMoveTitle: "Just now",
   lastMoveNone: (group: string, sign: string) => `${group} ${sign}${STEP}: nothing turned on or off.`,
+  lastMoveNextOn: (needed: number, label: string) => `${needed} more turns on ${label.toLowerCase()}.`,
+  lastMoveNextOff: (extra: number, label: string) => `Take ${extra} more and ${label.toLowerCase()} turns off.`,
+  lastMoveNothingOn: "Nothing is left on here.",
   reflection: `Every credit you give one group is a credit someone else doesn't get. So you aren't just choosing for yourself, you're choosing for ${TOWN.population} neighbors.`,
   groupsLabel: "Town groups",
 } as const;

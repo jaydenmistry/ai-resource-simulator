@@ -40,7 +40,7 @@ export default function TownSimulator() {
     setLastMove(null);
   }
 
-  const counterProps = { left, demand: DEMAND, lastMove, onReset: reset };
+  const counterProps = { left, demand: DEMAND, lastMove, allocation, onReset: reset };
 
   return (
     // On wide screens (projector) break out of the layout's max-w-5xl so the cards and panel fit side by side.
