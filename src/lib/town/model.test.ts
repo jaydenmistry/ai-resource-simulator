@@ -10,6 +10,7 @@ import {
   groupDemand,
   increaseBlock,
   initialAllocation,
+  nextLoss,
   nextUnlock,
   remaining,
   totalAllocated,
@@ -153,6 +154,13 @@ describe("uses and unlocks", () => {
     expect(activeUses(hospital, 30).map((u) => u.id)).toEqual(["stroke-triage", "sepsis-warning"]);
     expect(nextUnlock(hospital, 25)).toEqual({ use: hospital.uses[1], needed: 5 });
     expect(nextUnlock(hospital, groupDemand(hospital))).toBeNull();
+  });
+
+  it("says what the next cut would switch off", () => {
+    const hospital = getGroup("hospital");
+    expect(nextLoss(hospital, 25)).toEqual({ use: hospital.uses[0], extra: 15 });
+    expect(nextLoss(hospital, 15)).toEqual({ use: hospital.uses[0], extra: 5 });
+    expect(nextLoss(hospital, 10)).toBeNull();
   });
 });
 

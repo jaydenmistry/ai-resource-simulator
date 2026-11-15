@@ -99,6 +99,14 @@ export function nextUnlock(group: TownGroup, credits: number): { use: TownUse; n
   return next ? { use: next.use, needed: next.threshold - credits } : null;
 }
 
+/** The next use to switch off if credits keep falling, and how many more credits that takes. */
+export function nextLoss(group: TownGroup, credits: number): { use: TownUse; extra: number } | null {
+  const last = thresholds(group)
+    .filter((t) => credits >= t.threshold)
+    .at(-1);
+  return last ? { use: last.use, extra: credits - last.threshold + STEP } : null;
+}
+
 export interface GroupDiff {
   id: GroupId;
   delta: number;
