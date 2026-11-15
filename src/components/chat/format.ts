@@ -50,3 +50,41 @@ export const KIND_CLASSES: Record<EvidenceKind, { badge: string; edge: string }>
   modelled_estimate: { badge: "bg-kind-modelled text-card", edge: "border-kind-modelled" },
   qualitative: { badge: "bg-kind-qualitative text-card", edge: "border-kind-qualitative" },
 };
+
+export interface SummaryFigure {
+  label: string;
+  /** Central value as a ReceiptLine-like object so it can reuse the formatters. */
+  line: ReceiptLine;
+}
+
+/**
+ * Headline figures for the top of a receipt: estimated electricity, and total water
+ * (on-site cooling + power-plant water). Built only from the receipt's own modelled lines;
+ * returns [] if those lines are absent, so it never shows a number the receipt doesn't.
+ */
+export function receiptSummary(lines: ReceiptLine[]): SummaryFigure[] {
+  const out: SummaryFigure[] = [];
+  const modelled = lines.filter((l) => l.kind === "modelled_estimate" && l.value !== null);
+  const energy = modelled.find((l) => l.category === "electricity" && l.unit === "Wh");
+  if (energy) out.push({ label: "Electricity", line: energy });
+  const water = modelled.filter((l) => l.category === "water" && l.unit === "mL");
+  if (water.length > 0) {
+    const sum = (k: "value" | "low" | "high") => water.reduce((a, l) => a + (l[k] ?? l.value ?? 0), 0);
+    out.push({
+      label: water.length > 1 ? "Water (cooling + power plants)" : "Water",
+      line: {
+        id: "water_total",
+        category: "water",
+        label: "Water",
+        value: sum("value"),
+        low: sum("low"),
+        high: sum("high"),
+        unit: "mL",
+        kind: "modelled_estimate",
+        note: "",
+        sourceIds: [...new Set(water.flatMap((l) => l.sourceIds))],
+      },
+    });
+  }
+  return out;
+}
