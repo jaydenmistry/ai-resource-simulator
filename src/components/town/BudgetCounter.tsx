@@ -4,55 +4,47 @@ import { COPY } from "@/lib/town/scenario";
 import { getGroup, nextLoss, nextUnlock, type Allocation, type GroupDiff } from "@/lib/town/model";
 import { DeltaChip } from "./ChangePanel";
 
-/** The always-visible "credits remaining" counter, reset button, and the last move in one line. */
+/** The always-visible credits counter: one row (number, "of 100 left", Reset), one helper line, the last move. */
 export default function BudgetCounter({
   left,
-  demand,
   lastMove,
   allocation,
   reasonId,
-  compact,
+  floating,
   onReset,
 }: {
   left: number;
-  demand: number;
   lastMove: GroupDiff | null;
   allocation: Allocation;
   reasonId: string;
-  compact?: boolean;
+  /** Sticky over the cards on phones: add a shadow so it reads as floating. */
+  floating?: boolean;
   onReset: () => void;
 }) {
   return (
-    <div className={`rounded-xl border-2 border-ink bg-card ${compact ? "p-3 shadow-md" : "p-4"}`}>
+    <div className={`rounded-xl border-2 border-ink bg-card px-4 py-3 ${floating ? "shadow-md" : ""}`}>
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-baseline gap-2">
-          <span
-            className={`font-black leading-none tabular-nums ${compact ? "text-5xl" : "text-7xl"} ${
-              left > 0 ? "text-warn" : "text-ink"
-            }`}
-          >
+        <p className="flex items-baseline gap-2 whitespace-nowrap">
+          <span className={`text-5xl font-black leading-none tabular-nums ${left > 0 ? "text-warn" : "text-ink"}`}>
             {left}
           </span>
-          <span className={`font-semibold leading-tight ${compact ? "text-base" : "text-lg"}`}>
-            {COPY.remainingLabel}
-            <span className="block text-sm font-normal text-muted">{COPY.remainingOf}</span>
-          </span>
+          <span className="text-lg font-semibold">{COPY.remainingLabel}</span>
         </p>
         <button
           type="button"
           onClick={onReset}
-          className="min-h-12 rounded-lg border-2 border-line px-3 text-sm font-semibold text-ink hover:border-ink"
+          aria-label={COPY.resetLabel}
+          className="min-h-11 shrink-0 rounded-lg border-2 border-line px-3 text-sm font-semibold text-ink hover:border-ink"
         >
           {COPY.reset}
         </button>
       </div>
 
-      <p id={reasonId} className={`mt-2 text-sm font-medium ${left > 0 ? "text-warn" : "text-muted"}`}>
+      <p id={reasonId} className={`mt-1 text-sm font-medium ${left > 0 ? "text-warn" : "text-muted"}`}>
         {left > 0 ? COPY.unspent(left) : COPY.allSpent}
       </p>
-      {!compact && <p className="mt-1 text-sm text-muted">{COPY.shortfall(demand)}</p>}
 
-      <div aria-live="polite" className="mt-2 min-h-6 border-t border-line pt-2 text-base leading-snug">
+      <div aria-live="polite" className="mt-1.5 border-t border-line pt-1.5 text-base leading-snug empty:hidden">
         {lastMove && <LastMove move={lastMove} allocation={allocation} />}
       </div>
     </div>

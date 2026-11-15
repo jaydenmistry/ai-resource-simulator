@@ -40,12 +40,12 @@ export default function TownSimulator() {
     setLastMove(null);
   }
 
-  const counterProps = { left, demand: DEMAND, lastMove, allocation, onReset: reset };
+  const counterProps = { left, lastMove, allocation, onReset: reset };
 
   return (
     // On wide screens (projector) break out of the layout's max-w-5xl so the cards and panel fit side by side.
     <div className="relative xl:left-1/2 xl:w-[min(calc(100vw-3rem),100rem)] xl:-translate-x-1/2">
-      <header className="mb-4">
+      <header className="mb-3">
         <p className="inline-block rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-muted">
           {COPY.fictionalBadge}
         </p>
@@ -58,7 +58,7 @@ export default function TownSimulator() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="min-w-0">
           <div className="sticky top-2 z-10 mb-4 lg:hidden">
-            <BudgetCounter {...counterProps} reasonId={REASON_COMPACT} compact />
+            <BudgetCounter {...counterProps} reasonId={REASON_COMPACT} floating />
           </div>
           <div role="group" aria-label={COPY.groupsLabel} className="grid gap-4 md:grid-cols-2">
             {GROUPS.map((g) => (
@@ -74,7 +74,7 @@ export default function TownSimulator() {
           </div>
         </div>
 
-        <aside className="flex flex-col gap-4 self-start lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+        <aside className="flex flex-col gap-3 self-start lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
           <div className="hidden lg:block">
             <BudgetCounter {...counterProps} reasonId={REASON_FULL} />
           </div>
