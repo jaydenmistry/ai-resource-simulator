@@ -20,8 +20,12 @@ export async function handleChat(request: Request, env: NodeJS.ProcessEnv = proc
   if (!rate.ok) return errorResponse("rate_limited", { retryAfter: rate.retryAfter });
 
   // Bound the body before parsing (message + id + JSON overhead).
+  const maxBody = config.maxInputChars * 6 + 1024;
+  if (Number(request.headers.get("content-length") ?? 0) > maxBody) {
+    return errorResponse("invalid_input", { message: `Please keep your question under ${config.maxInputChars} characters.` });
+  }
   const raw = await request.text().catch(() => "");
-  if (raw.length > config.maxInputChars * 6 + 1024) {
+  if (raw.length > maxBody) {
     return errorResponse("invalid_input", { message: `Please keep your question under ${config.maxInputChars} characters.` });
   }
   let body: unknown;
