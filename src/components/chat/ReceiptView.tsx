@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getSource } from "@/content/sources";
 import { comparisonFor } from "@/lib/receipt/comparisons";
 import type { EvidenceKind, Receipt, ReceiptLine } from "@/lib/types";
-import { CATEGORY_LABEL, formatCentral, formatRange, groupLines, KIND_CLASSES, KIND_INFO } from "./format";
+import { CATEGORY_LABEL, formatCentral, formatRange, groupLines, KIND_CLASSES, KIND_INFO, receiptSummary } from "./format";
 
 /** Short per-line caveats shown on the receipt itself. */
 const LINE_CAVEAT: Record<string, string> = {
@@ -80,6 +80,28 @@ export function KindLegend() {
   );
 }
 
+/** One-glance totals for the projector: estimated electricity and total water, with comparisons. */
+function Summary({ lines }: { lines: ReceiptLine[] }) {
+  const figures = receiptSummary(lines);
+  if (figures.length === 0) return null;
+  return (
+    <>
+      <Rule />
+      <p className="text-center text-sm font-bold tracking-widest text-muted uppercase">This answer, roughly</p>
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        {figures.map(({ label, line }) => (
+          <div key={line.id} className="rounded border-2 border-kind-modelled px-3 py-2 text-center">
+            <p className="text-sm text-muted">{label}</p>
+            <p className="text-3xl font-bold whitespace-nowrap">≈ {formatCentral(line)}</p>
+            <p className="text-sm text-muted">{comparisonFor(line)}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-center text-xs text-muted">Estimates with wide ranges. The itemized lines below show each range and source.</p>
+    </>
+  );
+}
+
 function Rule() {
   return <hr className="my-3 border-0 border-t-2 border-dashed border-line" />;
 }
@@ -113,6 +135,7 @@ export default function ReceiptView({ receipt }: { receipt: Receipt }) {
           </time>
         </dd>
       </dl>
+      <Summary lines={cost} />
       {groupLines(cost).map((g) => (
         <div key={g.category}>
           <Rule />
