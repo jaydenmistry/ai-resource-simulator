@@ -36,8 +36,8 @@ All of these are read at request time, never at build. Only `GEMINI_API_KEY` is 
 | `MAX_INPUT_CHARS` | `600` | max question length; validated on the server and enforced in the textarea (fetched via `GET /api/chat`) |
 | `MAX_OUTPUT_TOKENS` | `400` | output cap per answer |
 | `GEMINI_TIMEOUT_MS` | `20000` | the upstream call is aborted after this long (the client gives up at 30 s) |
-| `RATE_LIMIT_PER_MINUTE` | `15` | per client IP |
-| `RATE_LIMIT_PER_HOUR` | `150` | per client IP |
+| `RATE_LIMIT_PER_MINUTE` | `30` | per client IP |
+| `RATE_LIMIT_PER_HOUR` | `300` | per client IP |
 | `DAILY_REQUEST_CAP` | `1500` | total requests per UTC day, across all visitors |
 | `DAILY_TOKEN_CAP` | `1000000` | total tokens per UTC day (`0` disables it) |
 | `DUPLICATE_TTL_MS` | `600000` | how long a `requestId` is remembered |

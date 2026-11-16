@@ -33,7 +33,7 @@ describe("readConfig", () => {
     expect(c.apiKey).toBe("k");
     expect(c.model).toBe("gemini-x");
     expect(c.maxInputChars).toBe(800);
-    expect(c.ratePerMinute).toBe(15);
+    expect(c.ratePerMinute).toBe(30);
     expect(c.dailyTokenCap).toBe(0);
   });
 
