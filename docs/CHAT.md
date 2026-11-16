@@ -42,7 +42,7 @@ All of these are read at request time, never at build. Only `GEMINI_API_KEY` is 
 | `DAILY_TOKEN_CAP` | `1000000` | total tokens per UTC day (`0` disables it) |
 | `DUPLICATE_TTL_MS` | `600000` | how long a `requestId` is remembered |
 
-**Classroom note:** everyone on campus Wi-Fi may share one public IP. With the defaults, the whole room gets 15 questions per minute. Raise `RATE_LIMIT_PER_MINUTE` for the demo if needed; the daily caps still bound total cost.
+**Classroom note:** everyone on campus Wi-Fi may share one public IP. With the defaults, the whole room shares 30 questions per minute. Raise `RATE_LIMIT_PER_MINUTE` for the demo if needed; the daily caps still bound total cost.
 
 The client IP is the first entry of `x-forwarded-for` (set by Traefik/Dokploy), falling back to `x-real-ip`, then `"unknown"`.
 
