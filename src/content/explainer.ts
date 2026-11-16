@@ -15,7 +15,7 @@ export const EXPLAINER: ExplainerSection[] = [
     id: "invisible",
     heading: "Why you can't see what an answer costs",
     paragraphs: [
-      "When you type into a chatbot the answer seems to come from nowhere, or from “the cloud.” Kate Crawford argues in Atlas of AI that the word is doing a lot of work. Specifically, it makes AI sound weightless when it really depends on mines, power plants, water and huge buildings full of hardware. She calls AI an extractive industry, and her first chapter, “Earth,” starts with the minerals pulled out of the ground to make the chips.",
+      "When you type into a chatbot the answer seems to come from nowhere, or from “the cloud.” Kate Crawford argues in Atlas of AI that the word is doing a lot of work. It makes AI sound weightless when it really depends on mines, power plants, water and huge buildings full of hardware. She calls AI an extractive industry, and her first chapter, “Earth,” starts with the minerals pulled out of the ground to make the chips.",
       "The receipt in this app tries to put that physical side back in front of you, the way a nutrition label shows what's in a snack you'd otherwise just eat.",
     ],
     sourceIds: ["crawford-2021-atlas", "weston-2007-creativity"],
@@ -72,7 +72,7 @@ export const EXPLAINER: ExplainerSection[] = [
     id: "town",
     heading: "Why a town that rations computing",
     paragraphs: [
-      "The town flips the problem around. Specifically, it makes the cost visible by default, like a drought where everyone can see the reservoir. Splitting 100 credits between a hospital, a school, farms and chatbots means choosing for other people. Sartre argues that when we choose, we're choosing for everyone, because each choice says what we think people in general should do.",
+      "The town flips the problem around and makes the cost visible by default, like a drought where everyone can see the reservoir. Splitting 100 credits between a hospital, a school, farms and chatbots means choosing for other people. Sartre argues that when we choose, we're choosing for everyone, because each choice says what we think people in general should do.",
       "The Stoics add two things. One is moderation, so we take what we need and not more. The other is knowing what's in our control, which is our own use and our vote, not the whole grid. Researchers also point out that AI's burden falls unevenly across regions, which is why a local, shared decision makes sense.",
     ],
     sourceIds: ["weston-2007-creativity", "sartre-1946-existentialism", "epictetus-enchiridion", "crovato-rosania-2026-epe"],
