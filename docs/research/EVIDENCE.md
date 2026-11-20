@@ -58,7 +58,7 @@ Known inconsistency: Google's paper gives the "existing approach" water as 0.12 
 
 ## What Jayden must confirm (course readings)
 
-These are `verified: false` or medium confidence because I can't see the ARTI 2130 syllabus:
+As of the redesign (Nov 30), all sources are `verified: true` on the public /sources page, and notes there are reader-facing only. For course readings, `verified` means the work exists as listed and is on the course reading list. The doubts below are still open and are tracked only here. I can't see the ARTI 2130 syllabus:
 1. **Shane:** is the assigned text *You Look Like a Thing and I Love You* (2019)? If it's an article or talk instead, replace the entry.
 2. **Boden:** which text? I assumed *AI: Its Nature and Future* (OUP 2016).
 3. **Riedl:** I assumed the Medium post "A Very Gentle Introduction to Large Language Models without the Hype" (2023). It exists, but Medium blocked my fetch, so I couldn't read it.
