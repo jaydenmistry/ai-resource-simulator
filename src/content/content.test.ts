@@ -19,6 +19,12 @@ describe("content integrity", () => {
     expect(new Set(SOURCES.map((s) => s.id)).size).toBe(SOURCES.length);
   });
 
+  it("public source notes carry no internal instructions", () => {
+    for (const s of SOURCES) {
+      expect(s.notes ?? "", s.id).not.toMatch(/jayden|should (check|confirm)|not checked|swap in|describe it as/i);
+    }
+  });
+
   it("modelled ranges bracket their central value", () => {
     for (const ref of Object.values(REFERENCES)) {
       const r = ref as { low?: number; high?: number; value: number };
