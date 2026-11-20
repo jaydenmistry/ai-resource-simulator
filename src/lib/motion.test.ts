@@ -10,12 +10,12 @@ describe("project", () => {
 });
 
 describe("rubberband", () => {
-  it("follows less the further you pull and never passes dimension × constant", () => {
+  it("follows less the further you pull and never reaches dimension", () => {
     const a = rubberband(50, 300);
     const b = rubberband(500, 300);
     expect(a).toBeLessThan(50);
     expect(b).toBeGreaterThan(a);
-    expect(rubberband(1e9, 300)).toBeLessThan(300 * 0.55 + 1e-6);
+    expect(rubberband(1e9, 300)).toBeLessThan(300);
     expect(rubberband(-50, 300)).toBeCloseTo(-a);
     expect(rubberband(10, 0)).toBe(0);
   });

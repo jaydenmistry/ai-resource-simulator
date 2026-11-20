@@ -33,7 +33,7 @@ export function project(velocity: number, decelerationRate = 0.998): number {
 
 /**
  * Rubber-band resistance past a boundary: the further past, the less the element follows.
- * Returns the displayed overshoot for a raw overshoot, approaching `dimension * constant`.
+ * Returns the displayed overshoot for a raw overshoot; it approaches `dimension` but never reaches it.
  */
 export function rubberband(overshoot: number, dimension: number, constant = 0.55): number {
   if (dimension <= 0) return 0;
