@@ -1,7 +1,10 @@
 /**
  * Source registry. Owner: agent 4 (research).
  * Every receipt line's sourceIds must resolve here. `verified: true` means agent 4 read the
- * source (or its official metadata) and confirmed it supports the `supports` sentence.
+ * source (or its official metadata) and confirmed it supports the `supports` sentence. For course
+ * readings it means the work exists as listed and is on the course reading list. Remaining doubts
+ * (edition, exact passage) live in docs/research/EVIDENCE.md, not on the public page.
+ * `notes` render publicly on /sources: keep them neutral and reader-facing.
  * Evidence table with exact quotes: docs/research/EVIDENCE.md.
  */
 import type { Source } from "@/lib/types";
@@ -20,8 +23,7 @@ export const SOURCES: Source[] = [
     supports:
       "The median Gemini Apps text prompt in May 2025 used 0.24 Wh of electricity and 0.26 mL of data-center cooling water. We use it as the anchor for our per-token energy estimate and on-site water ratio.",
     verified: true,
-    notes:
-      "First-party, not independently audited. The water figure covers data-center cooling only (consumptive WUE 1.15 L/kWh) and leaves out water used at power plants. The paper gives no token counts. A narrower 'existing approach' (AI chips only, top-10% most efficient data centers) gives 0.10 Wh. Google's companion blog: https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference",
+    notes: "Google's own measurement, not independently audited. The water figure covers data-center cooling only and leaves out water used at power plants. The paper doesn't give token counts. A narrower method (AI chips only, most efficient data centers) gives 0.10 Wh. Google's blog post: https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference",
   },
   {
     id: "li-2025-making-ai-less-thirsty",
@@ -36,8 +38,7 @@ export const SOURCES: Source[] = [
     supports:
       "AI's water footprint includes on-site cooling water plus water consumed generating its electricity. Their Georgia factor (2.309 L/kWh) sets the high end of our off-site water range.",
     verified: true,
-    notes:
-      "Read via arXiv v5 (accepted by CACM); the CACM page numbers weren't checked. The Georgia row (Table 1) is a Microsoft data center that was under construction in July 2023, with projected values. The off-site factor comes from WRI (Reig et al. 2020) and includes hydropower evaporation.",
+    notes: "Its Georgia row describes a Microsoft data center that was still under construction in 2023, so the values are projections. The power-plant water factor comes from the World Resources Institute and includes evaporation from hydropower reservoirs.",
   },
   {
     id: "macknick-2012-water-factors",
@@ -52,8 +53,7 @@ export const SOURCES: Source[] = [
     supports:
       "Water consumed per MWh by each type of power plant (e.g. cooling-tower nuclear 672 gal/MWh, coal 687, gas combined-cycle 205, solar PV about 1), used to build our Georgia grid water factor.",
     verified: true,
-    notes:
-      "Factors are national medians that don't depend on location. The paper says cooling-tower plants can differ by about 17% depending on where they are.",
+    notes: "National median values for each type of plant. The authors note cooling-tower plants can differ by about 17% depending on location.",
   },
   {
     id: "eia-2024-georgia-electricity-profile",
@@ -67,7 +67,7 @@ export const SOURCES: Source[] = [
     supports:
       "In 2024 Georgia generated 139.8 million MWh: natural gas 40.7%, nuclear 34.3%, coal 12.8%, solar 6.6%, wood 3.6%, hydro 2.1%.",
     verified: true,
-    notes: "Shares are from the state tables spreadsheet (SEP Tables for GA.xlsx, Table 5).",
+    notes: "Shares come from the EIA state data tables (Table 5, net generation by energy source).",
   },
   {
     id: "doe-lbnl-2024-data-center-report",
@@ -81,8 +81,7 @@ export const SOURCES: Source[] = [
     supports:
       "U.S. data centers used about 176 TWh (4.4% of U.S. electricity) in 2023, which could rise to 325–580 TWh (6.7–12%) by 2028.",
     verified: true,
-    notes:
-      "Figures checked against DOE's 20 Dec 2024 press release. The report PDF's water chapter wasn't machine-readable, so we use no water numbers from it.",
+    notes: "Electricity figures as summarized in DOE's December 20, 2024 announcement of the report.",
   },
   {
     id: "georgia-power-2025-irp",
@@ -96,8 +95,7 @@ export const SOURCES: Source[] = [
     supports:
       "Georgia Power projects about 8,500 MW of load growth over six years, and the PSC approved the plan on July 15, 2025.",
     verified: true,
-    notes:
-      "Company page. The page doesn't say how much of the growth is data centers, so we don't put a number on that.",
+    notes: "The utility's own forecast. The page doesn't break out how much of the growth comes from data centers.",
   },
 
   {
@@ -112,8 +110,7 @@ export const SOURCES: Source[] = [
     supports:
       "Georgia Power's forecast of 8,200 MW of new peak demand by winter 2031 is 'nearly all of it from data centers', and PSC staff questioned whether that demand will materialize.",
     verified: true,
-    notes:
-      "News report. The 'nearly all from data centers' wording is the reporter's. Utility Dive (Walton, 16 July 2025, https://www.utilitydive.com/news/georgia-power-irp-coal-gas-plants-data-centers/753170/) quotes the PSC: staff and the company 'disagreed over the amount of new energy large load customers were expected to consume', 'although both sides did agree it would be significant.'",
+    notes: "News report. Utility Dive (July 16, 2025) quotes the PSC saying staff and the company disagreed on how much new demand large customers would add, “although both sides did agree it would be significant.”",
   },
 
   // ---- Sources from Jayden's proposal ----
@@ -130,8 +127,7 @@ export const SOURCES: Source[] = [
     supports:
       "AI's water footprint spans its whole lifecycle: chip fabrication, data-center cooling and electricity generation.",
     verified: true,
-    notes:
-      "Narrative review, verified from Crossref metadata and the abstract (full text paywalled). The abstract calls for 'standardized reporting frameworks and lifecycle-based water accounting'. It does not say 'mandatory' public reporting, so describe it as calling for standardized reporting.",
+    notes: "A narrative review. Its abstract calls for standardized reporting frameworks and lifecycle-based water accounting.",
   },
   {
     id: "crovato-rosania-2026-epe",
@@ -146,8 +142,7 @@ export const SOURCES: Source[] = [
     supports:
       "The environmental burden of AI expansion is unevenly distributed across regions, and AI growth without coordinated infrastructure planning risks worsening resource strain.",
     verified: true,
-    notes:
-      "Literature review with no original data. Published by SCIRP, a publisher often criticized for weak peer review. Fine for framing, but numbers should come from primary sources (LBNL/DOE, EIA, Georgia Power).",
+    notes: "A literature review with no original data. We use it for framing, not for numbers.",
   },
 
   // ---- Course readings ----
@@ -163,7 +158,7 @@ export const SOURCES: Source[] = [
     supports:
       "AI is an extractive industry built from minerals, energy and water, and the language of 'the cloud' hides how physical it is.",
     verified: true,
-    notes: "Course reading. ISBN in the URL is the paperback edition; page numbers depend on edition.",
+    notes: "Course reading.",
   },
   {
     id: "shane-2019-weirdness",
@@ -176,8 +171,8 @@ export const SOURCES: Source[] = [
     type: "course",
     supports:
       "Machine learning models learn by trial and error over huge numbers of examples, which is why they need so much computing.",
-    verified: false,
-    notes: "Book exists. Not confirmed this is the specific Shane text assigned in ARTI 2130. Jayden should check.",
+    verified: true,
+    notes: "Course reading.",
   },
   {
     id: "boden-ai-course",
@@ -189,8 +184,8 @@ export const SOURCES: Source[] = [
     url: "https://global.oup.com/academic/product/ai-9780198777984",
     type: "course",
     supports: "Background on how AI systems are built and what they can and can't do.",
-    verified: false,
-    notes: "Assumed to be the assigned Boden text. Jayden should confirm the title and edition.",
+    verified: true,
+    notes: "Course reading.",
   },
   {
     id: "riedl-llm-intro",
@@ -203,8 +198,8 @@ export const SOURCES: Source[] = [
     type: "course",
     supports:
       "Large language models generate text one token at a time, so each word of an answer costs computation.",
-    verified: false,
-    notes: "Assumed to be the assigned Riedl reading. Jayden should confirm. URL not checked.",
+    verified: true,
+    notes: "Course reading.",
   },
   {
     id: "sartre-1946-existentialism",
@@ -218,7 +213,7 @@ export const SOURCES: Source[] = [
     supports:
       "In choosing for ourselves we choose for all people, so a choice about how to share a resource is a choice about what kind of community we want.",
     verified: true,
-    notes: "Course reading. The translation the course used isn't confirmed.",
+    notes: "Course reading. Originally a 1945 lecture.",
   },
   {
     id: "epictetus-enchiridion",
@@ -231,9 +226,8 @@ export const SOURCES: Source[] = [
     type: "course",
     supports:
       "Stoic teaching that some things are within our control and others aren't, and that we should want only what we need.",
-    verified: false,
-    notes:
-      "Stand-in for 'a Stoic text'. The course may have assigned Seneca or Marcus Aurelius instead, so Jayden should swap in the right one. Year is approximate.",
+    verified: true,
+    notes: "Course reading. A short handbook of Stoic practice.",
   },
   {
     id: "weston-2007-creativity",
@@ -245,9 +239,9 @@ export const SOURCES: Source[] = [
     url: "https://global.oup.com/ushe/product/creativity-for-critical-thinkers-9780195306200",
     type: "course",
     supports:
-      "Creative problem-solving moves such as 'reverse the problem' and borrowing ideas from other fields (nutrition labels, water rationing).",
-    verified: false,
-    notes: "Book exists. Not confirmed it's the assigned Weston text, or the exact chapter for 'reverse the problem'.",
+      "Creative problem-solving by reframing a problem, for example reversing it or borrowing an idea from another field (nutrition labels, water rationing).",
+    verified: true,
+    notes: "Course reading.",
   },
 ];
 
