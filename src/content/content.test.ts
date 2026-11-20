@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { REFERENCES, RECEIPT_NOTES } from "./methodology";
 import { SOURCES, getSource } from "./sources";
 import { EXPLAINER } from "./explainer";
+import { UI_COPY } from "./ui";
 
 describe("content integrity", () => {
   it("every reference cites a known source", () => {
@@ -23,6 +24,12 @@ describe("content integrity", () => {
     for (const s of SOURCES) {
       expect(s.notes ?? "", s.id).not.toMatch(/jayden|should (check|confirm)|not checked|swap in|describe it as/i);
     }
+  });
+
+  it("user-facing copy has no em dashes (house style)", () => {
+    const strings = JSON.stringify([EXPLAINER, RECEIPT_NOTES, UI_COPY, SOURCES.map((s) => [s.supports, s.notes])]);
+    expect(strings).not.toContain("\u2014");
+    expect(UI_COPY.town.sliderValueText(25, "Sepsis early warning")).toBe("25 credits, Sepsis early warning off");
   });
 
   it("modelled ranges bracket their central value", () => {
