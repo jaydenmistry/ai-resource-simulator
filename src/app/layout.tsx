@@ -4,7 +4,7 @@ import MotionProvider from "@/components/ui/MotionProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "The Receipt — what AI costs",
+  title: "The Receipt · what AI costs",
   description:
     "Ask a real AI a question and see the electricity, water, and minerals behind the answer. Then decide how a Georgia town spends its compute.",
 };
