@@ -10,4 +10,17 @@ for (const path of ["/", "/town", "/sources"]) {
     });
     expect(dupes).toEqual([]);
   });
+
+  test(`no sideways scrolling on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 }
+
+test("header stays visible after scrolling", async ({ page }) => {
+  await page.goto("/sources");
+  await page.mouse.wheel(0, 3000);
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeInViewport();
+});
