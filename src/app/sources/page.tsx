@@ -9,7 +9,7 @@ import { UI_COPY } from "@/content/ui";
 import type { SourceType } from "@/lib/types";
 import SourcesToc from "./SourcesToc";
 
-export const metadata: Metadata = { title: "How we know — The Receipt" };
+export const metadata: Metadata = { title: "How we know · The Receipt" };
 
 const TYPE_LABEL: Record<SourceType, string> = {
   primary_disclosure: "Primary data",
@@ -126,8 +126,8 @@ export default function SourcesPage() {
             <div className="max-w-[68ch]">
               <h2 className="text-title">The numbers behind every receipt</h2>
               <p className="mt-4 text-body">
-                The chatbot never writes its own receipt. Our code takes the token counts Google&rsquo;s API reports for
-                your answer and multiplies them by the factors below. Ranges show how uncertain each step is.
+                The chatbot never writes its own receipt. Our code takes the number of tokens Google&rsquo;s API says the
+                answer generated and multiplies it by the factors below. Each range shows how uncertain that step is.
                 Methodology version {METHODOLOGY_VERSION}.
               </p>
             </div>
