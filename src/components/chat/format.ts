@@ -88,3 +88,47 @@ export function receiptSummary(lines: ReceiptLine[]): SummaryFigure[] {
   }
   return out;
 }
+
+export interface TotalTile {
+  key: "tokens" | "electricity" | "water" | "minerals";
+  label: string;
+  kind: EvidenceKind;
+  /** The line whose central value the tile shows; null for "no number" tiles. */
+  line: ReceiptLine | null;
+  /** Optional second label, e.g. "cooling + power plants". */
+  detail?: string;
+}
+
+/**
+ * The four always-visible totals: tokens (reported), electricity and water (estimates),
+ * minerals (no number). Built only from the receipt's own lines; a tile is omitted if its
+ * line is missing, so it never shows a number the receipt doesn't have.
+ */
+export function receiptTotals(lines: ReceiptLine[]): TotalTile[] {
+  const tiles: TotalTile[] = [];
+  const tokens = lines.find((l) => l.id === "tokens");
+  if (tokens) tiles.push({ key: "tokens", label: "Tokens", kind: tokens.kind, line: tokens.value === null ? null : tokens });
+  const [energy, water] = [
+    receiptSummary(lines).find((f) => f.line.category === "electricity"),
+    receiptSummary(lines).find((f) => f.line.category === "water"),
+  ];
+  if (energy) tiles.push({ key: "electricity", label: "Electricity", kind: energy.line.kind, line: energy.line });
+  if (water) {
+    const parts = lines.filter((l) => l.category === "water" && l.kind === "modelled_estimate").length;
+    tiles.push({
+      key: "water",
+      label: "Water",
+      kind: water.line.kind,
+      line: water.line,
+      ...(parts > 1 ? { detail: "cooling + power plants" } : {}),
+    });
+  }
+  const minerals = lines.find((l) => l.category === "minerals");
+  if (minerals) tiles.push({ key: "minerals", label: "Minerals", kind: minerals.kind, line: minerals.value === null ? null : minerals });
+  return tiles;
+}
+
+/** Format a bare number the same way the receipt does (used by count-up frames). */
+export function formatNumber(n: number): string {
+  return num(n);
+}
