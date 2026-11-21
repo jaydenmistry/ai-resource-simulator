@@ -36,7 +36,7 @@ test("live: original question → receipt → source → town → change → res
 
   // Back to the answer, then the bridge into the town.
   await page.goBack();
-  await page.getByRole("link", { name: /town.s compute budget/i }).click();
+  await page.getByRole("link", { name: /town.s comput\w* budget/i }).click();
   await expect(page).toHaveURL(/\/town$/);
   await page.getByRole("button", { name: "Take 5 credits from Personal chatbots" }).click();
   await page.getByRole("button", { name: "Give 5 credits to Local farms" }).click();
