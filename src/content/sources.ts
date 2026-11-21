@@ -23,7 +23,7 @@ export const SOURCES: Source[] = [
     supports:
       "The median Gemini Apps text prompt in May 2025 used 0.24 Wh of electricity and 0.26 mL of data-center cooling water. We use it as the anchor for our per-token energy estimate and on-site water ratio.",
     verified: true,
-    notes: "Google's own measurement, not independently audited. The water figure covers data-center cooling only and leaves out water used at power plants. The paper doesn't give token counts. A narrower method (AI chips only, most efficient data centers) gives 0.10 Wh. Google's blog post: https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference",
+    notes: "Google's own measurement, not independently audited. The water figure covers data-center cooling only and leaves out water used at power plants. The paper doesn't give token counts. A narrower method (AI chips only, most efficient data centers) gives 0.10 Wh. Google also summarized the results in an August 2025 blog post.",
   },
   {
     id: "li-2025-making-ai-less-thirsty",
