@@ -1,3 +1,4 @@
+import { REFERENCES, type ReferenceValue } from "@/content/methodology";
 import type { EvidenceKind, ReceiptCategory, ReceiptLine } from "@/lib/types";
 
 function num(n: number): string {
@@ -131,4 +132,19 @@ export function receiptTotals(lines: ReceiptLine[]): TotalTile[] {
 /** Format a bare number the same way the receipt does (used by count-up frames). */
 export function formatNumber(n: number): string {
   return num(n);
+}
+
+/**
+ * The comparison amount for a tile, as a formatted string for UI_COPY's
+ * tvComparison / dropsComparison. Same basis as lib/receipt/comparisons (Google's
+ * TV wattage and drop volume from methodology.ts).
+ */
+export function comparisonAmount(line: ReceiptLine): { type: "tv" | "drops"; amount: string } | null {
+  if (line.value === null || line.kind === "provider_reported") return null;
+  const refs = REFERENCES as Record<string, ReferenceValue | undefined>;
+  const round = (n: number) =>
+    n >= 10 ? Math.round(n).toLocaleString("en-US") : n.toLocaleString("en-US", { maximumSignificantDigits: 2 });
+  if (line.unit === "Wh" && refs.tvWatts) return { type: "tv", amount: round((line.value * 3600) / refs.tvWatts.value) };
+  if (line.unit === "mL" && refs.dropMl) return { type: "drops", amount: round(line.value / refs.dropMl.value) };
+  return null;
 }

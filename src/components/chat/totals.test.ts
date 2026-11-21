@@ -36,3 +36,17 @@ describe("receiptTotals", () => {
     expect(formatNumber(1234.4)).toBe("1,234");
   });
 });
+
+describe("comparisonAmount", async () => {
+  const { comparisonAmount } = await import("./format");
+  const { comparisonFor } = await import("@/lib/receipt/comparisons");
+  const r = computeReceipt({ usage: { promptTokens: 1, outputTokens: 150, totalTokens: 151 }, model: "m" });
+  it("matches the itemized comparison amounts", () => {
+    const energy = r.lines.find((l) => l.id === "energy")!;
+    expect(comparisonAmount(energy)).toEqual({ type: "tv", amount: "2.6" });
+    expect(comparisonFor(energy)).toContain("2.6 seconds");
+    const water = receiptTotals(r.lines).find((t) => t.key === "water")!.line!;
+    expect(comparisonAmount(water)?.type).toBe("drops");
+    expect(comparisonAmount(r.lines.find((l) => l.id === "tokens")!)).toBeNull();
+  });
+});
