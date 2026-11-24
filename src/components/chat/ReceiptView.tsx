@@ -30,7 +30,7 @@ const LINE_CAVEAT: Record<string, string> = {
 export function KindBadge({ kind }: { kind: EvidenceKind }) {
   return (
     <span
-      className={`inline-block shrink-0 rounded px-1.5 py-0.5 font-sans text-xs font-bold tracking-wider uppercase ${KIND_CLASSES[kind].badge}`}
+      className={`inline-block shrink-0 rounded px-1.5 py-0.5 font-sans text-eyebrow font-bold uppercase ${KIND_CLASSES[kind].badge}`}
     >
       {KIND_INFO[kind].badge}
     </span>
@@ -56,7 +56,7 @@ function Line({ line }: { line: ReceiptLine }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span className="min-w-0 flex-1 basis-44">{line.label}</span>
         {central ? (
-          <span className="text-lg font-bold whitespace-nowrap tabular-nums">
+          <span className="text-headline font-bold whitespace-nowrap tabular-nums">
             {line.kind === "modelled_estimate" && "≈ "}
             {central}
           </span>
@@ -65,21 +65,21 @@ function Line({ line }: { line: ReceiptLine }) {
         )}
       </div>
       {(range || comparison) && (
-        <p className="text-right text-sm text-muted">
+        <p className="text-right text-footnote text-muted">
           {range && <span className="whitespace-nowrap">range {range}</span>}
           {range && comparison && " · "}
           {comparison}
         </p>
       )}
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-footnote">
         <KindBadge kind={line.kind} />
         <SourceLinks ids={line.sourceIds} />
       </div>
-      {caveat && <p className="mt-1 text-sm text-muted">{caveat}</p>}
+      {caveat && <p className="mt-1 text-footnote text-muted">{caveat}</p>}
       {line.note && (
-        <details className="mt-1 text-sm">
+        <details className="mt-1 text-footnote">
           <summary className="cursor-pointer text-muted select-none hover:text-ink">What does this mean?</summary>
-          <p className="mt-1 font-sans text-base leading-snug">{line.note}</p>
+          <p className="mt-1 font-sans text-callout">{line.note}</p>
         </details>
       )}
     </li>
@@ -88,7 +88,7 @@ function Line({ line }: { line: ReceiptLine }) {
 
 export function KindLegend() {
   return (
-    <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
+    <ul className="grid gap-1.5 text-footnote sm:grid-cols-2">
       {(Object.keys(KIND_INFO) as EvidenceKind[]).map((k) => (
         <li key={k} className="flex items-start gap-2">
           <KindBadge kind={k} />
@@ -118,22 +118,24 @@ function Tile({ tile, animate }: { tile: TotalTile; animate: boolean }) {
   // "Our estimate" / "No number" would repeat the badge, so only tokens and water show a detail line.
   const detail = tile.key === "tokens" || tile.key === "water" ? copy.detail : null;
   return (
-    <div className={`flex min-w-0 flex-col gap-1 rounded-xl border-t-4 bg-card p-3 font-sans ring-1 ring-line ${KIND_CLASSES[tile.kind].edge}`}>
+    <div className={`flex min-w-0 flex-col gap-1 rounded-control border-t-4 bg-card p-3 font-sans ring-1 ring-line ${KIND_CLASSES[tile.kind].edge}`}>
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <span className="text-xs font-semibold tracking-wider text-muted uppercase">{copy.caption}</span>
+        <span className="text-eyebrow text-muted uppercase">{copy.caption}</span>
         <KindBadge kind={tile.kind} />
       </div>
       {line && line.value !== null ? (
-        <p className="text-3xl leading-none font-bold tracking-tight tabular-nums sm:text-4xl">
-          {line.kind === "modelled_estimate" && <span className="text-muted">≈</span>}
-          <CountUp value={line.value} animateOnMount={animate} />
-          {line.unit !== "tokens" && <span className="ml-1 text-base font-semibold text-muted">{line.unit}</span>}
+        <p className="flex flex-wrap items-baseline gap-x-1 text-figure tabular-nums max-lg:text-[2rem]">
+          <span>
+            {line.kind === "modelled_estimate" && <span className="text-muted">≈</span>}
+            <CountUp value={line.value} animateOnMount={animate} />
+          </span>
+          {line.unit !== "tokens" && <span className="text-headline text-muted">{line.unit}</span>}
         </p>
       ) : (
-        <p className="text-sm leading-snug">{RECEIPT_COPY.mineralsLine}</p>
+        <p className="text-callout">{RECEIPT_COPY.mineralsLine}</p>
       )}
-      {detail && <p className="text-sm leading-snug text-muted">{detail}</p>}
-      {cmpText && <p className="text-sm leading-snug text-muted">{cmpText}</p>}
+      {detail && <p className="text-footnote text-muted">{detail}</p>}
+      {cmpText && <p className="text-footnote text-muted">{cmpText}</p>}
     </div>
   );
 }
@@ -162,7 +164,7 @@ function MathDisclosure({ lines, defaultOpen }: { lines: ReceiptLine[]; defaultO
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setChoice(!open)}
-        className="pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left font-sans text-base font-semibold hover:bg-card"
+        className="pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-2 py-2 text-left font-sans text-headline hover:bg-fill"
       >
         <span>{open ? RECEIPT_COPY.mathOpen : RECEIPT_COPY.mathClosed}</span>
         <motion.span
@@ -187,7 +189,7 @@ function MathDisclosure({ lines, defaultOpen }: { lines: ReceiptLine[]; defaultO
           >
             {groups.map((g) => (
               <div key={g.category} className="pt-3">
-                <h3 className="mb-1 text-sm font-bold tracking-widest text-muted uppercase">{CATEGORY_LABEL[g.category]}</h3>
+                <h3 className="mb-1 text-eyebrow text-muted uppercase">{CATEGORY_LABEL[g.category]}</h3>
                 <ul className="flex flex-col gap-1">
                   {g.lines.map((l) => (
                     <Line key={l.id} line={l} />
@@ -224,7 +226,7 @@ export default function ReceiptView({ receipt, print = true, defaultMathOpen }: 
   return (
     <motion.section
       aria-label={receipt.isExample ? "Example resource receipt" : "Resource receipt for this answer"}
-      className="relative mx-auto w-full max-w-3xl bg-paper px-4 pt-6 pb-5 font-mono text-ink shadow-sm ring-1 ring-line sm:px-6"
+      className="relative mx-auto w-full max-w-4xl bg-paper px-4 pt-6 pb-5 font-mono text-ink shadow-sm ring-1 ring-line sm:px-6"
       {...reveal}
     >
       {/* Perforated top edge: the receipt tears off under the answer. */}
@@ -235,13 +237,13 @@ export default function ReceiptView({ receipt, print = true, defaultMathOpen }: 
       {receipt.isExample && <Watermark text={RECEIPT_COPY.exampleWatermark} />}
       <header className="relative text-center">
         <p className="text-2xl font-bold tracking-[0.3em]">RECEIPT</p>
-        <p className="text-sm text-muted">What it took to answer you</p>
+        <p className="text-footnote text-muted">What it took to answer you</p>
         {receipt.isExample && (
-          <p className="mt-2 rounded bg-warn px-2 py-1 text-sm font-bold tracking-wider text-card uppercase">
+          <p className="mt-2 rounded-control bg-warn px-2 py-1 text-eyebrow font-bold text-card uppercase">
             Example only · not a live answer
           </p>
         )}
-        <dl className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-0.5 text-sm text-muted">
+        <dl className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-0.5 text-footnote text-muted">
           <div className="flex gap-1.5">
             <dt>Model</dt>
             <dd className="break-all text-ink">{receipt.model}</dd>
@@ -270,7 +272,7 @@ export default function ReceiptView({ receipt, print = true, defaultMathOpen }: 
         <>
           <Rule />
           <div className="relative rounded border-2 border-dashed border-kind-reference p-2">
-            <h3 className="mb-1 text-sm font-bold tracking-widest text-muted uppercase">For context, not this answer</h3>
+            <h3 className="mb-1 text-eyebrow text-muted uppercase">For context, not this answer</h3>
             <ul className="flex flex-col gap-1">
               {context.map((l) => (
                 <Line key={l.id} line={l} />
@@ -282,7 +284,7 @@ export default function ReceiptView({ receipt, print = true, defaultMathOpen }: 
       <Rule />
       <KindLegend />
       <Rule />
-      <p className="text-center text-xs text-muted">
+      <p className="text-center text-footnote text-muted">
         Numbers computed by this app, not by the chatbot · methodology v{receipt.methodologyVersion} ·{" "}
         <Link href="/sources" className="underline underline-offset-2">
           how we know
