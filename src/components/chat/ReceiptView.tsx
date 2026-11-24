@@ -126,7 +126,7 @@ function Tile({ tile, animate }: { tile: TotalTile; animate: boolean }) {
       {line && line.value !== null ? (
         <p className="flex flex-wrap items-baseline gap-x-1 text-figure tabular-nums max-lg:text-[2rem]">
           <span>
-            {line.kind === "modelled_estimate" && <span className="text-muted">≈</span>}
+            {line.kind === "modelled_estimate" && <span className="mr-0.5 align-[0.15em] text-[0.6em] text-muted">≈</span>}
             <CountUp value={line.value} animateOnMount={animate} />
           </span>
           {line.unit !== "tokens" && <span className="text-headline text-muted">{line.unit}</span>}
@@ -142,8 +142,8 @@ function Tile({ tile, animate }: { tile: TotalTile; animate: boolean }) {
 
 function Watermark({ text }: { text: string }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none">
-      <span className="-rotate-[28deg] font-sans text-[clamp(4rem,18vw,9rem)] font-black tracking-[0.15em] text-warn opacity-[0.12]">
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden select-none">
+      <span className="-rotate-[28deg] font-sans text-[clamp(4rem,18vw,9rem)] font-black tracking-[0.15em] text-warn opacity-[0.14]">
         {text}
       </span>
     </div>
