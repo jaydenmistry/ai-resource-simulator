@@ -17,8 +17,8 @@ const OUTAGE: ChatErrorCode[] = ["missing_credentials", "quota_exhausted", "time
 
 function Question({ text, example }: { text: string; example?: boolean }) {
   return (
-    <div className="max-w-[90%] self-end rounded-2xl rounded-br-md bg-accent px-4 py-3 text-lg leading-snug text-accent-ink sm:max-w-[75%]">
-      {example && <span className="mb-1 block text-xs font-bold tracking-wider uppercase opacity-85">{CHAT_COPY.exampleQuestion}</span>}
+    <div className="max-w-[90%] self-end rounded-card rounded-br-md bg-accent px-4 py-3 text-body text-accent-ink sm:max-w-[75%]">
+      {example && <span className="mb-1 block text-eyebrow uppercase opacity-85">{CHAT_COPY.exampleQuestion}</span>}
       {text}
     </div>
   );
@@ -26,8 +26,8 @@ function Question({ text, example }: { text: string; example?: boolean }) {
 
 function Answer({ children, example }: { children: ReactNode; example?: boolean }) {
   return (
-    <div className="max-w-full self-start rounded-2xl rounded-bl-md bg-paper px-4 py-3 text-lg leading-relaxed whitespace-pre-line sm:max-w-[90%]">
-      {example && <span className="mb-1 block text-xs font-bold tracking-wider text-warn uppercase">{CHAT_COPY.exampleAnswer}</span>}
+    <div className="max-w-full self-start rounded-card rounded-bl-md bg-fill px-4 py-3 text-body whitespace-pre-line sm:max-w-[90%]">
+      {example && <span className="mb-1 block text-eyebrow text-warn uppercase">{CHAT_COPY.exampleAnswer}</span>}
       {children}
     </div>
   );
@@ -36,7 +36,7 @@ function Answer({ children, example }: { children: ReactNode; example?: boolean 
 function Pending() {
   const reduce = useReducedMotion();
   return (
-    <div role="status" className="self-start rounded-2xl rounded-bl-md bg-paper px-4 py-3 text-lg text-muted">
+    <div role="status" className="self-start rounded-card rounded-bl-md bg-fill px-4 py-3 text-body text-muted">
       {reduce ? (
         RECEIPT_COPY.pending
       ) : (
@@ -54,10 +54,10 @@ function Pending() {
 
 function ErrorCard({ entry, onShowExample }: { entry: Extract<Entry, { status: "error" }>; onShowExample(): void }) {
   return (
-    <div role="alert" className="self-stretch rounded-xl border-2 border-bad bg-card px-4 py-3 sm:max-w-[90%] sm:self-start">
-      <p className="text-lg font-semibold text-bad">{CHAT_COPY.errorTitle}</p>
-      <p className="mt-1 text-lg">{entry.message}</p>
-      {entry.retryAfter !== undefined && entry.retryAfter < 3600 && <p className="mt-1 text-muted">{CHAT_COPY.retryIn(entry.retryAfter)}</p>}
+    <div role="alert" className="self-stretch rounded-card border-2 border-bad bg-card px-4 py-3 sm:max-w-[90%] sm:self-start">
+      <p className="text-headline text-bad">{CHAT_COPY.errorTitle}</p>
+      <p className="mt-1 text-body">{entry.message}</p>
+      {entry.retryAfter !== undefined && entry.retryAfter < 3600 && <p className="mt-1 text-callout text-muted">{CHAT_COPY.retryIn(entry.retryAfter)}</p>}
       {OUTAGE.includes(entry.error) && (
         <button
           type="button"
@@ -87,7 +87,7 @@ const ExchangeCard = forwardRef<HTMLElement, ExchangeCardProps>(function Exchang
       layout="position"
       transition={springs.default}
       aria-busy={entry.status === "pending"}
-      className="flex scroll-mt-20 flex-col gap-4 rounded-2xl bg-card p-3 shadow-sm ring-1 ring-line sm:p-5"
+      className="flex scroll-mt-[calc(var(--header-h,56px)+1rem)] flex-col gap-4 rounded-card bg-card p-3 shadow-sm ring-1 ring-line sm:p-5"
     >
       <Question text={entry.question} example={example} />
       {entry.status === "pending" && <Pending />}

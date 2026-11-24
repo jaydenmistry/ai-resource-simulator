@@ -60,7 +60,7 @@ export default function Composer({ value, onChange, onSubmit, pending, maxChars 
         if (canSend) onSubmit(value);
       }}
     >
-      <label htmlFor="chat-input" className="font-sans text-xl font-semibold tracking-tight">
+      <label htmlFor="chat-input" className="text-headline">
         {CHAT_COPY.inputLabel}
       </label>
       <div className="flex items-end gap-2 rounded-3xl bg-card p-1.5 shadow-sm ring-1 ring-line focus-within:ring-2 focus-within:ring-accent">
@@ -80,7 +80,7 @@ export default function Composer({ value, onChange, onSubmit, pending, maxChars 
               if (canSend) onSubmit(value);
             }
           }}
-          className="min-h-11 flex-1 resize-none bg-transparent py-2 pl-3 text-lg leading-7 text-ink outline-none placeholder:text-muted"
+          className="min-h-11 flex-1 resize-none bg-transparent py-2 pl-3 text-body text-ink outline-none placeholder:text-muted"
         />
         <button
           type="submit"
@@ -93,7 +93,7 @@ export default function Composer({ value, onChange, onSubmit, pending, maxChars 
         </button>
       </div>
       {showHint && (
-        <p id="chat-input-hint" aria-live="polite" className={`-mt-1 px-3 text-sm ${over > 0 || value.length >= maxChars ? "text-bad" : "text-muted"}`}>
+        <p id="chat-input-hint" aria-live="polite" className={`-mt-1 px-3 text-footnote ${over > 0 || value.length >= maxChars ? "text-bad" : "text-muted"}`}>
           {over > 0 ? RECEIPT_COPY.charsOver(over) : RECEIPT_COPY.charsLeft(maxChars - value.length)}
         </p>
       )}
@@ -108,7 +108,7 @@ export default function Composer({ value, onChange, onSubmit, pending, maxChars 
             type="button"
             disabled={pending}
             onClick={() => onSubmit(s)}
-            className="pressable min-h-11 shrink-0 rounded-full bg-card px-4 py-2 text-left text-base whitespace-nowrap text-ink ring-1 ring-line hover:text-accent hover:ring-accent disabled:opacity-50 sm:whitespace-normal"
+            className="pressable min-h-11 shrink-0 rounded-full bg-card px-4 py-2 text-left text-callout whitespace-nowrap text-ink ring-1 ring-line hover:text-accent hover:ring-accent disabled:opacity-50 sm:whitespace-normal"
           >
             {s}
           </button>
