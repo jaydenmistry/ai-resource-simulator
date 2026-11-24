@@ -1,18 +1,36 @@
+"use client";
+
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useId, useState } from "react";
 import { getSource } from "@/content/sources";
 import { comparisonFor } from "@/lib/receipt/comparisons";
+import { reducedFade, springs } from "@/lib/motion";
 import type { EvidenceKind, Receipt, ReceiptLine } from "@/lib/types";
-import { CATEGORY_LABEL, formatCentral, formatRange, groupLines, KIND_CLASSES, KIND_INFO, receiptSummary } from "./format";
+import CountUp from "./CountUp";
+import { RECEIPT_COPY } from "./copy";
+import {
+  CATEGORY_LABEL,
+  comparisonAmount,
+  formatCentral,
+  formatRange,
+  groupLines,
+  KIND_CLASSES,
+  KIND_INFO,
+  receiptTotals,
+  type TotalTile,
+} from "./format";
+import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 
 /** Short per-line caveats shown on the receipt itself. */
 const LINE_CAVEAT: Record<string, string> = {
   water_offsite: "Assumes Georgia's power grid. We can't confirm where Google ran this answer.",
 };
 
-function KindBadge({ kind }: { kind: EvidenceKind }) {
+export function KindBadge({ kind }: { kind: EvidenceKind }) {
   return (
     <span
-      className={`inline-block shrink-0 rounded px-1.5 py-0.5 text-xs font-bold tracking-wider uppercase ${KIND_CLASSES[kind].badge}`}
+      className={`inline-block shrink-0 rounded px-1.5 py-0.5 font-sans text-xs font-bold tracking-wider uppercase ${KIND_CLASSES[kind].badge}`}
     >
       {KIND_INFO[kind].badge}
     </span>
@@ -27,6 +45,7 @@ function SourceLinks({ ids }: { ids: string[] }) {
   ));
 }
 
+/** One itemized line, inside "Show the math". Content unchanged from the original receipt. */
 function Line({ line }: { line: ReceiptLine }) {
   const central = formatCentral(line);
   const range = formatRange(line);
@@ -37,7 +56,7 @@ function Line({ line }: { line: ReceiptLine }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span className="min-w-0 flex-1 basis-44">{line.label}</span>
         {central ? (
-          <span className="text-xl font-bold whitespace-nowrap">
+          <span className="text-lg font-bold whitespace-nowrap tabular-nums">
             {line.kind === "modelled_estimate" && "≈ "}
             {central}
           </span>
@@ -69,7 +88,7 @@ function Line({ line }: { line: ReceiptLine }) {
 
 export function KindLegend() {
   return (
-    <ul className="grid gap-1.5 text-sm">
+    <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
       {(Object.keys(KIND_INFO) as EvidenceKind[]).map((k) => (
         <li key={k} className="flex items-start gap-2">
           <KindBadge kind={k} />
@@ -80,42 +99,141 @@ export function KindLegend() {
   );
 }
 
-/** One-glance totals for the projector: estimated electricity and total water, with comparisons. */
-function Summary({ lines }: { lines: ReceiptLine[] }) {
-  const figures = receiptSummary(lines);
-  if (figures.length === 0) return null;
+function Rule() {
+  return <hr className="my-4 border-0 border-t-2 border-dashed border-line" />;
+}
+
+const TILE_COPY = {
+  tokens: RECEIPT_COPY.tiles.tokens,
+  electricity: RECEIPT_COPY.tiles.energy,
+  water: RECEIPT_COPY.tiles.water,
+  minerals: RECEIPT_COPY.tiles.minerals,
+} as const;
+
+function Tile({ tile, animate }: { tile: TotalTile; animate: boolean }) {
+  const copy = TILE_COPY[tile.key];
+  const line = tile.line;
+  const cmp = line ? comparisonAmount(line) : null;
+  const cmpText = cmp ? (cmp.type === "tv" ? RECEIPT_COPY.tvComparison(cmp.amount) : RECEIPT_COPY.dropsComparison(cmp.amount)) : null;
+  // "Our estimate" / "No number" would repeat the badge, so only tokens and water show a detail line.
+  const detail = tile.key === "tokens" || tile.key === "water" ? copy.detail : null;
   return (
-    <>
-      <Rule />
-      <p className="text-center text-sm font-bold tracking-widest text-muted uppercase">This answer, roughly</p>
-      <div className="mt-2 grid gap-3 sm:grid-cols-2">
-        {figures.map(({ label, line }) => (
-          <div key={line.id} className="rounded border-2 border-kind-modelled px-3 py-2 text-center">
-            <p className="text-sm text-muted">{label}</p>
-            <p className="text-3xl font-bold whitespace-nowrap">≈ {formatCentral(line)}</p>
-            <p className="text-sm text-muted">{comparisonFor(line)}</p>
-          </div>
-        ))}
+    <div className={`flex min-w-0 flex-col gap-1 rounded-xl border-t-4 bg-card p-3 font-sans ring-1 ring-line ${KIND_CLASSES[tile.kind].edge}`}>
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <span className="text-xs font-semibold tracking-wider text-muted uppercase">{copy.caption}</span>
+        <KindBadge kind={tile.kind} />
       </div>
-      <p className="mt-2 text-center text-xs text-muted">Estimates with wide ranges. The itemized lines below show each range and source.</p>
-    </>
+      {line && line.value !== null ? (
+        <p className="text-3xl leading-none font-bold tracking-tight tabular-nums sm:text-4xl">
+          {line.kind === "modelled_estimate" && <span className="text-muted">≈</span>}
+          <CountUp value={line.value} animateOnMount={animate} />
+          {line.unit !== "tokens" && <span className="ml-1 text-base font-semibold text-muted">{line.unit}</span>}
+        </p>
+      ) : (
+        <p className="text-sm leading-snug">{RECEIPT_COPY.mineralsLine}</p>
+      )}
+      {detail && <p className="text-sm leading-snug text-muted">{detail}</p>}
+      {cmpText && <p className="text-sm leading-snug text-muted">{cmpText}</p>}
+    </div>
   );
 }
 
-function Rule() {
-  return <hr className="my-3 border-0 border-t-2 border-dashed border-line" />;
+function Watermark({ text }: { text: string }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none">
+      <span className="-rotate-[28deg] font-sans text-[clamp(4rem,18vw,9rem)] font-black tracking-[0.15em] text-warn opacity-[0.12]">
+        {text}
+      </span>
+    </div>
+  );
 }
 
-export default function ReceiptView({ receipt }: { receipt: Receipt }) {
+function MathDisclosure({ lines, defaultOpen }: { lines: ReceiptLine[]; defaultOpen?: boolean }) {
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const open = choice ?? defaultOpen ?? isDesktop;
+  const reduce = useReducedMotion();
+  const id = useId();
+  const groups = groupLines(lines);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setChoice(!open)}
+        className="pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left font-sans text-base font-semibold hover:bg-card"
+      >
+        <span>{open ? RECEIPT_COPY.mathOpen : RECEIPT_COPY.mathClosed}</span>
+        <motion.span
+          aria-hidden
+          className="inline-block text-muted"
+          animate={{ rotate: open ? 180 : 0 }}
+          transition={reduce ? { duration: 0 } : springs.default}
+        >
+          ▾
+        </motion.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            key="math"
+            id={id}
+            className="overflow-hidden"
+            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={reduce ? reducedFade : springs.default}
+          >
+            {groups.map((g) => (
+              <div key={g.category} className="pt-3">
+                <h3 className="mb-1 text-sm font-bold tracking-widest text-muted uppercase">{CATEGORY_LABEL[g.category]}</h3>
+                <ul className="flex flex-col gap-1">
+                  {g.lines.map((l) => (
+                    <Line key={l.id} line={l} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export interface ReceiptViewProps {
+  receipt: Receipt;
+  /** Play the print reveal and count-up on mount. */
+  print?: boolean;
+  /** Override the responsive default (open at ≥1024px, closed on phones). */
+  defaultMathOpen?: boolean;
+}
+
+export default function ReceiptView({ receipt, print = true, defaultMathOpen }: ReceiptViewProps) {
+  const reduce = useReducedMotion();
   const when = new Date(receipt.generatedAt);
   const cost = receipt.lines.filter((l) => l.kind !== "published_reference");
   const context = receipt.lines.filter((l) => l.kind === "published_reference");
+  const tiles = receiptTotals(cost);
+  const reveal = print
+    ? reduce
+      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: reducedFade }
+      : { initial: { clipPath: "inset(0 0 100% 0)" }, animate: { clipPath: "inset(0 0 0% 0)" }, transition: springs.default }
+    : {};
   return (
-    <section
+    <motion.section
       aria-label={receipt.isExample ? "Example resource receipt" : "Resource receipt for this answer"}
-      className="mx-auto w-full max-w-xl bg-card px-4 py-5 font-mono text-ink shadow-md ring-1 ring-line sm:px-6"
+      className="relative mx-auto w-full max-w-3xl bg-paper px-4 pt-6 pb-5 font-mono text-ink shadow-sm ring-1 ring-line sm:px-6"
+      {...reveal}
     >
-      <header className="text-center">
+      {/* Perforated top edge: the receipt tears off under the answer. */}
+      <div
+        aria-hidden
+        className="absolute inset-x-0 top-0 h-2 bg-[radial-gradient(circle_at_6px_0,var(--card)_4px,transparent_4.5px)] bg-[length:12px_8px] bg-repeat-x"
+      />
+      {receipt.isExample && <Watermark text={RECEIPT_COPY.exampleWatermark} />}
+      <header className="relative text-center">
         <p className="text-2xl font-bold tracking-[0.3em]">RECEIPT</p>
         <p className="text-sm text-muted">What it took to answer you</p>
         {receipt.isExample && (
@@ -123,34 +241,35 @@ export default function ReceiptView({ receipt }: { receipt: Receipt }) {
             Example only · not a live answer
           </p>
         )}
+        <dl className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-0.5 text-sm text-muted">
+          <div className="flex gap-1.5">
+            <dt>Model</dt>
+            <dd className="break-all text-ink">{receipt.model}</dd>
+          </div>
+          <div className="flex gap-1.5">
+            <dt>Time</dt>
+            <dd className="text-ink">
+              <time dateTime={receipt.generatedAt} suppressHydrationWarning>
+                {when.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
+              </time>
+            </dd>
+          </div>
+        </dl>
       </header>
       <Rule />
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
-        <dt className="text-muted">Model</dt>
-        <dd className="text-right break-all">{receipt.model}</dd>
-        <dt className="text-muted">Time</dt>
-        <dd className="text-right">
-          <time dateTime={receipt.generatedAt} suppressHydrationWarning>
-            {when.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
-          </time>
-        </dd>
-      </dl>
-      <Summary lines={cost} />
-      {groupLines(cost).map((g) => (
-        <div key={g.category}>
-          <Rule />
-          <h3 className="mb-1 text-sm font-bold tracking-widest text-muted uppercase">{CATEGORY_LABEL[g.category]}</h3>
-          <ul className="flex flex-col gap-1">
-            {g.lines.map((l) => (
-              <Line key={l.id} line={l} />
-            ))}
-          </ul>
+      {tiles.length > 0 && (
+        <div className="relative grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          {tiles.map((t) => (
+            <Tile key={t.key} tile={t} animate={print} />
+          ))}
         </div>
-      ))}
+      )}
+      <Rule />
+      <MathDisclosure lines={cost} defaultOpen={defaultMathOpen} />
       {context.length > 0 && (
         <>
           <Rule />
-          <div className="rounded border-2 border-dashed border-kind-reference p-2">
+          <div className="relative rounded border-2 border-dashed border-kind-reference p-2">
             <h3 className="mb-1 text-sm font-bold tracking-widest text-muted uppercase">For context, not this answer</h3>
             <ul className="flex flex-col gap-1">
               {context.map((l) => (
@@ -169,6 +288,6 @@ export default function ReceiptView({ receipt }: { receipt: Receipt }) {
           how we know
         </Link>
       </p>
-    </section>
+    </motion.section>
   );
 }
