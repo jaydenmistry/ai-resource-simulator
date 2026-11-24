@@ -20,7 +20,12 @@ export const CHAT_COPY = {
   ],
   startersLabel: "Starter questions",
   errorTitle: "Couldn't get a live answer",
-  retryIn: (s: number) => `Try again in about ${s} seconds.`,
+  retryIn: (s: number) =>
+    s <= 1
+      ? "Try again in a second."
+      : s >= 90
+        ? `Try again in about ${Math.round(s / 60)} minutes.`
+        : `Try again in about ${s} seconds.`,
   /** e2e hook: keep exact. */
   showExample: "Show an example receipt",
   exampleQuestion: "Example question",
