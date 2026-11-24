@@ -18,8 +18,10 @@ export const UI_COPY = {
     /** One-liner shown in the Minerals tile in place of a value. */
     mineralsLine: "Nobody can put a number on one answer, but it ran on chips made from mined materials.",
     /** Comparisons under the Electricity and Water values. */
-    tvComparison: (seconds: string) => `About ${seconds} seconds of TV`,
-    dropsComparison: (drops: string) => `About ${drops} drops`,
+    tvComparison: (seconds: string) =>
+      Number(seconds) < 1 ? "Less than a second of TV" : seconds === "1" ? "About 1 second of TV" : `About ${seconds} seconds of TV`,
+    dropsComparison: (drops: string) =>
+      Number(drops) < 1 ? "Less than one drop" : drops === "1" ? "About 1 drop" : `About ${drops} drops`,
     /** "Show the math" disclosure button. */
     mathClosed: "Show the math",
     mathOpen: "Hide the math",

@@ -30,6 +30,9 @@ describe("content integrity", () => {
     const strings = JSON.stringify([EXPLAINER, RECEIPT_NOTES, UI_COPY, SOURCES.map((s) => [s.supports, s.notes])]);
     expect(strings).not.toContain("\u2014");
     expect(UI_COPY.town.sliderValueText(25, "Sepsis early warning")).toBe("25 credits, Sepsis early warning off");
+    expect(UI_COPY.receipt.dropsComparison("0.6")).toBe("Less than one drop");
+    expect(UI_COPY.receipt.dropsComparison("1")).toBe("About 1 drop");
+    expect(UI_COPY.receipt.tvComparison("2.6")).toBe("About 2.6 seconds of TV");
   });
 
   it("modelled ranges bracket their central value", () => {
