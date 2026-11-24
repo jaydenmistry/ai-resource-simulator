@@ -26,6 +26,12 @@ test("live: original question → receipt → source → town → change → res
   await expect(receipt).toContainText(/tokens/i);
   await expect(page.getByText(/example/i).first()).not.toBeVisible().catch(() => {});
 
+  // The itemized math is open by default on desktop and closed on phones.
+  if (info.project.name === "phone") {
+    await receipt.getByRole("button", { name: "Show the math" }).click();
+  }
+  await expect(receipt.getByRole("button", { name: "Hide the math" })).toBeVisible();
+
   // Inspect a source behind the electricity estimate.
   const sourceLink = receipt.locator('a[href^="/sources#google-2025-gemini-footprint"]').first();
   await sourceLink.click();
@@ -76,4 +82,53 @@ test("outage: clean error, labeled example receipt, town and sources still work"
   await expect(page.getByLabel("School credits", { exact: true })).toHaveText("20");
   await page.getByRole("link", { name: "How we know" }).click();
   await expect(page.locator("#sources")).toBeVisible();
+});
+
+/** A fixed successful reply, so the receipt layout can be checked without a Gemini call. */
+const MOCK_REPLY = {
+  ok: true,
+  answer: "A mocked answer.",
+  receipt: {
+    model: "gemini-mock",
+    isExample: false,
+    usage: { promptTokens: 40, outputTokens: 150, totalTokens: 190 },
+    methodologyVersion: "test",
+    generatedAt: "2026-11-30T12:00:00.000Z",
+    lines: [
+      { id: "tokens", category: "usage", label: "Tokens processed", value: 190, unit: "tokens", kind: "provider_reported", note: "n", sourceIds: [] },
+      { id: "energy", category: "electricity", label: "Electricity for this answer", value: 0.072, low: 0.015, high: 0.12, unit: "Wh", kind: "modelled_estimate", note: "n", sourceIds: ["google-2025-gemini-footprint"] },
+      { id: "water_onsite", category: "water", label: "Cooling water", value: 0.078, low: 0.016, high: 0.13, unit: "mL", kind: "modelled_estimate", note: "n", sourceIds: ["google-2025-gemini-footprint"] },
+      { id: "water_offsite", category: "water", label: "Power plant water", value: 0.12, low: 0.02, high: 0.28, unit: "mL", kind: "modelled_estimate", note: "n", sourceIds: ["macknick-2012-water-factors"] },
+      { id: "minerals", category: "minerals", label: "Minerals", value: null, unit: "", kind: "qualitative", note: "n", sourceIds: ["crawford-2021-atlas"] },
+      { id: "reference", category: "electricity", label: "Google median prompt", value: 0.24, unit: "Wh", kind: "published_reference", note: "n", sourceIds: ["google-2025-gemini-footprint"] },
+    ],
+  },
+};
+
+test("receipt (mocked): totals always visible, math disclosure, no overflow", async ({ page }, info) => {
+  await page.route("**/api/chat", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(MOCK_REPLY) })
+      : route.continue(),
+  );
+  await ask(page, "Mocked question");
+  const receipt = page.getByRole("region", { name: "Resource receipt for this answer" });
+  await expect(receipt).toBeVisible();
+  for (const label of ["Reported", "Estimate", "No number", "Published"]) {
+    await expect(receipt.getByText(label, { exact: true }).first()).toBeVisible();
+  }
+  await expect(receipt).toContainText("190");
+  await expect(receipt).toContainText("0.072");
+
+  const phone = info.project.name === "phone";
+  const toggle = receipt.getByRole("button", { name: phone ? "Show the math" : "Hide the math" });
+  await expect(toggle).toHaveAttribute("aria-expanded", phone ? "false" : "true");
+  await expect(receipt.getByText("0.015–0.12 Wh")).toHaveCount(phone ? 0 : 1);
+  await toggle.click();
+  await expect(receipt.getByRole("button", { name: phone ? "Hide the math" : "Show the math" })).toBeVisible();
+  await expect(receipt.getByText("0.015–0.12 Wh")).toHaveCount(phone ? 1 : 0);
+
+  await expect(page.getByRole("link", { name: /town.s comput\w* budget/i })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });
