@@ -202,6 +202,8 @@ export const COPY = {
   noUseChangedLoss: "Nothing turned off yet.",
   lastMoveTitle: "Just now",
   lastMoveNone: (group: string, sign: string) => `${group} ${sign}${STEP}: nothing turned on or off.`,
+  lastMoveNoneBy: (group: string, delta: number) =>
+    `${group} ${delta > 0 ? "+" : "−"}${Math.abs(delta)}: nothing turned on or off.`,
   lastMoveNextOn: (needed: number, label: string) => `${needed} more turns on ${label.toLowerCase()}.`,
   lastMoveNextOff: (extra: number, label: string) => `Take ${extra} more and ${label.toLowerCase()} turns off.`,
   lastMoveNothingOn: "Nothing is left on here.",
