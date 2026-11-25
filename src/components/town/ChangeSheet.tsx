@@ -96,7 +96,8 @@ export default function ChangeSheet({
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     anim.current?.stop(); // grab it mid-flight
-    e.currentTarget.setPointerCapture(e.pointerId);
+    // Capture right away, except on the header button: a plain tap there must still reach it as a click.
+    if (!(e.target as Element).closest("button")) e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id: e.pointerId, startY: e.clientY, start: y.get(), moved: false, samples: [{ t: e.timeStamp, x: e.clientY }] };
   }
 
@@ -105,6 +106,7 @@ export default function ChangeSheet({
     if (!d || d.id !== e.pointerId) return;
     const dy = e.clientY - d.startY;
     if (!d.moved && Math.abs(dy) < SLOP) return;
+    if (!d.moved && !e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
     d.moved = true;
     d.samples.push({ t: e.timeStamp, x: e.clientY });
     if (d.samples.length > 12) d.samples.shift();
@@ -120,8 +122,8 @@ export default function ChangeSheet({
     drag.current = null;
     if (e.currentTarget.hasPointerCapture(d.id)) e.currentTarget.releasePointerCapture(d.id);
     if (!d.moved) {
-      // A tap: the button's click handles it. If we were caught mid-flight, finish the trip.
-      if (cancelled) settle(detentRef.current);
+      // A tap: the button's click handles it. If it was caught mid-flight, finish the trip.
+      if (cancelled || !(e.target as Element).closest("button")) settle(detentRef.current);
       return;
     }
     suppressClick.current = true;
@@ -153,7 +155,7 @@ export default function ChangeSheet({
       />
       <motion.section
         aria-labelledby="town-sheet-title"
-        className="fixed inset-x-0 z-40 flex flex-col rounded-t-3xl material-sheet lg:hidden"
+        className="fixed inset-x-0 z-40 flex flex-col rounded-t-sheet material-sheet lg:hidden"
         style={{ y, top: `calc(100dvh - ${PEEK}px)`, height: `${FULL_SHARE * 100}dvh` }}
       >
         <div
