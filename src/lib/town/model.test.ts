@@ -10,6 +10,9 @@ import {
   groupDemand,
   increaseBlock,
   initialAllocation,
+  maxCredits,
+  setCredits,
+  wallFor,
   nextLoss,
   nextUnlock,
   remaining,
@@ -197,5 +200,58 @@ describe("diffAllocations", () => {
     const next = adjust(start, "farms", -25);
     const farms = diffAllocations(start, next)[0];
     expect(farms.lost.map((u) => u.id)).toEqual(["drought-irrigation", "frost-alerts", "crop-disease"]);
+  });
+});
+
+describe("setCredits", () => {
+  it("rounds to the nearest step", () => {
+    const a = adjust(initialAllocation(), "personal", -20);
+    expect(setCredits(a, "hospital", 32.4).hospital).toBe(30);
+    expect(setCredits(a, "hospital", 33).hospital).toBe(35);
+  });
+
+  it("clamps to what is left in the budget", () => {
+    const a = adjust(initialAllocation(), "personal", -10);
+    expect(maxCredits(a, "hospital")).toBe(35);
+    const b = setCredits(a, "hospital", 1000);
+    expect(b.hospital).toBe(35);
+    expect(remaining(b)).toBe(0);
+  });
+
+  it("clamps to the group's demand and to 0", () => {
+    let a: Allocation = { hospital: 0, school: 0, farms: 0, personal: 0 };
+    a = setCredits(a, "school", 90);
+    expect(a.school).toBe(groupDemand(getGroup("school")));
+    expect(setCredits(a, "school", -40).school).toBe(0);
+  });
+
+  it("returns the same object when nothing changes or input is invalid", () => {
+    const a = initialAllocation();
+    expect(setCredits(a, "farms", 26)).toBe(a);
+    expect(setCredits(a, "farms", 60)).toBe(a);
+    expect(setCredits(a, "farms", NaN)).toBe(a);
+    expect(setCredits(a, "nope" as GroupId, 10)).toBe(a);
+  });
+
+  it("no random sequence of slider values can break the invariants", () => {
+    const rand = mulberry32(7);
+    let a = initialAllocation();
+    for (let i = 0; i < 20000; i++) {
+      const id = GROUP_IDS[Math.floor(rand() * GROUP_IDS.length)];
+      a = setCredits(a, id, rand() * 140 - 20);
+      expectValid(a);
+    }
+  });
+});
+
+describe("wallFor", () => {
+  it("names the wall a drag is pushing against", () => {
+    const a = initialAllocation();
+    expect(wallFor(a, "hospital", 30)).toBe("budget");
+    expect(wallFor(a, "hospital", 20)).toBeNull();
+    expect(wallFor(a, "hospital", -3)).toBe("empty");
+    const b = adjust(a, "personal", -25);
+    const c = setCredits(b, "school", 35);
+    expect(wallFor(c, "school", 40)).toBe("full");
   });
 });

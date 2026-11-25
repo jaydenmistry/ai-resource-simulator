@@ -82,6 +82,32 @@ export function adjust(a: Allocation, id: GroupId, delta: number): Allocation {
   return { ...a, [id]: next };
 }
 
+/** The most this group can hold right now: its demand, or what it has plus what's left, whichever is lower. */
+export function maxCredits(a: Allocation, id: GroupId): number {
+  return Math.min(groupDemand(getGroup(id)), a[id] + Math.max(0, remaining(a)));
+}
+
+/**
+ * Set one group's credits directly (slider). Rounds to the nearest STEP, then clamps to
+ * [0, maxCredits]. Invalid input (unknown group, non-finite value) returns the allocation unchanged.
+ */
+export function setCredits(a: Allocation, id: GroupId, value: number): Allocation {
+  if (!GROUP_IDS.includes(id) || !Number.isFinite(value)) return a;
+  const snapped = Math.round(value / STEP) * STEP;
+  const next = Math.min(maxCredits(a, id), Math.max(0, snapped));
+  return next === a[id] ? a : { ...a, [id]: next };
+}
+
+/** Which wall a raw (unclamped) slider value is pushing against, if any. */
+export type Wall = "budget" | "full" | "empty" | null;
+export function wallFor(a: Allocation, id: GroupId, raw: number): Wall {
+  if (raw < 0) return "empty";
+  const demand = groupDemand(getGroup(id));
+  const max = maxCredits(a, id);
+  if (raw > max) return max < demand ? "budget" : "full";
+  return null;
+}
+
 export function isUseOn(group: TownGroup, useId: string, credits: number): boolean {
   const entry = thresholds(group).find((t) => t.use.id === useId);
   return entry !== undefined && credits >= entry.threshold;
