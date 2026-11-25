@@ -53,13 +53,14 @@ export default function BudgetBar({
   const status = wall ? WALL_TEXT[wall] : hint;
 
   return (
-    <div className="sticky top-[var(--header-h,0px)] z-30 -mx-4 mb-4 px-4 py-2 material-chrome sm:mx-0 sm:rounded-2xl sm:border sm:border-line">
-      <div className="flex items-center gap-3">
+    <div className="sticky top-[var(--header-h,0px)] z-30 -mx-4 mb-4 px-4 py-2 material-chrome sm:mx-0 sm:rounded-card">
+      {/* Phone: bar + credits left, then status + Reset. Wider: bar, credits left, Reset, then status. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 [grid-template-areas:'bar_left''status_reset'] sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:[grid-template-areas:'bar_left_reset''status_status_status']">
         <ViewTransition name="budget-bar">
           <div
             role="img"
             aria-label={`${UI_COPY.town.budgetBarLabel}: ${GROUPS.map((g) => `${g.name} ${allocation[g.id]}`).join(", ")}, ${UI_COPY.town.unspentLabel} ${left}`}
-            className="flex h-9 min-w-0 flex-1 overflow-hidden rounded-lg bg-card ring-1 ring-line"
+            className="flex h-9 min-w-0 overflow-hidden rounded-control bg-card ring-1 ring-line [grid-area:bar]"
           >
             {GROUPS.map((g) => (
               <motion.div
@@ -81,20 +82,16 @@ export default function BudgetBar({
               initial={false}
               animate={{ flexGrow: left }}
               transition={segment}
-              className="basis-0 overflow-hidden"
-              style={{
-                backgroundImage:
-                  "repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 8px)",
-              }}
+              className="basis-0 overflow-hidden bg-hatch"
               title={UI_COPY.town.unspentLabel}
             />
           </div>
         </ViewTransition>
 
-        <p className="shrink-0 whitespace-nowrap">
+        <p className="whitespace-nowrap text-right [grid-area:left]">
           <span
             ref={scope}
-            className={`inline-block text-2xl font-bold tabular-nums sm:text-3xl ${left > 0 ? "text-warn" : "text-ink"}`}
+            className={`inline-block text-lg font-bold tabular-nums sm:text-3xl ${left > 0 ? "text-warn" : "text-ink"}`}
           >
             {UI_COPY.town.budgetLeft(left)}
           </span>
@@ -103,13 +100,12 @@ export default function BudgetBar({
           type="button"
           onClick={onReset}
           aria-label={COPY.resetLabel}
-          className="pressable min-h-11 shrink-0 rounded-lg px-2 text-sm font-semibold text-accent hover:underline"
+          className="pressable min-h-11 justify-self-end rounded-control px-2 text-sm [grid-area:reset] font-semibold text-accent hover:underline"
         >
           {COPY.reset}
         </button>
-      </div>
 
-      <div className="relative mt-1 min-h-5 text-sm font-medium" aria-live="polite">
+        <div className="min-h-5 text-footnote font-medium [grid-area:status] sm:text-sm" aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
           {status && (
             <motion.p
@@ -128,6 +124,7 @@ export default function BudgetBar({
         <span id={reasonId} className="sr-only">
           {left > 0 ? COPY.unspent(left) : COPY.allSpent}
         </span>
+        </div>
       </div>
     </div>
   );
