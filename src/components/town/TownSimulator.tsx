@@ -89,7 +89,7 @@ export default function TownSimulator() {
     // On wide screens (projector) break out of the layout's max width so cards and sidebar fit side by side.
     <div className="relative pb-28 lg:pb-0 xl:left-1/2 xl:w-[min(calc(100vw-3rem),100rem)] xl:-translate-x-1/2">
       <header className="mb-3">
-        <p className="inline-block rounded-full border border-line bg-card px-2.5 py-0.5 text-eyebrow text-muted">
+        <p className="inline-block rounded-full border border-line bg-card px-2.5 py-0.5 text-eyebrow uppercase text-muted">
           {COPY.fictionalBadge}
         </p>
         <h1 className="mt-2 text-title text-balance">{COPY.framing(DEMAND)}</h1>
@@ -123,7 +123,7 @@ export default function TownSimulator() {
         </div>
 
         <aside className="hidden self-start lg:sticky lg:top-[calc(var(--header-h,0px)+6.5rem)] lg:block lg:max-h-[calc(100dvh-var(--header-h,0px)-7.5rem)] lg:overflow-y-auto">
-          <section aria-labelledby="town-changes-title" className="rounded-2xl border border-line bg-card p-4 shadow-sm">
+          <section aria-labelledby="town-changes-title" className="rounded-card border border-line bg-card p-4 shadow-sm">
             <div aria-live="polite" className="empty:hidden mb-3 border-b border-line pb-3 text-callout leading-snug">
               {lastMove && <LastMove move={lastMove} allocation={allocation} />}
             </div>

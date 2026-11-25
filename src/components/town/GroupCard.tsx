@@ -44,7 +44,7 @@ export default function GroupCard({ group, allocation, lastMove, budgetReasonId,
   return (
     <section
       aria-labelledby={nameId}
-      className={`flex flex-col rounded-2xl border bg-card p-4 shadow-sm transition-colors ${
+      className={`flex flex-col rounded-card border bg-card p-4 shadow-sm transition-colors ${
         lastMove ? "border-ink" : "border-line"
       }`}
     >
@@ -191,7 +191,7 @@ function StepButton({
       aria-describedby={describedBy}
       disabled={disabled}
       onClick={onClick}
-      className="pressable size-11 rounded-[10px] border border-line bg-card text-base font-bold tabular-nums text-ink hover:border-ink disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted disabled:hover:border-line"
+      className="pressable size-11 rounded-control border border-line bg-card text-base font-bold tabular-nums text-ink hover:border-ink disabled:cursor-not-allowed disabled:bg-paper disabled:text-muted disabled:hover:border-line"
     >
       {children}
     </button>
