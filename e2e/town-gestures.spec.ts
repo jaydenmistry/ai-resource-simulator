@@ -8,9 +8,8 @@ const credits = async (page: Page, group: string) =>
 /** Drag a slider's thumb by `delta` credits with the mouse, pausing before release so it isn't thrown. */
 async function dragBy(page: Page, group: string, delta: number, demand: number) {
   const thumb = page.getByRole("slider", { name: group });
-  await thumb.scrollIntoViewIfNeeded();
-  // Keep the thumb clear of the sticky budget bar and the phone sheet.
-  await page.evaluate(() => window.scrollBy(0, -window.innerHeight / 4));
+  // Center it so it's clear of the sticky budget bar and the phone sheet.
+  await thumb.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = (await thumb.boundingBox())!;
   const track = (await thumb.locator("..").boundingBox())!;
   const x = box.x + box.width / 2;
