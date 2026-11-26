@@ -267,6 +267,7 @@ export default function CreditSlider({ group, allocation, labelledBy, onChange, 
               value >= threshold ? "bg-card" : "bg-muted"
             }`}
             style={{ left: `${(threshold / demand) * 100}%` }}
+            title={use.label}
           />
         ))}
         {/* Thumb: drawn at 24px, hit area 44px */}
@@ -292,22 +293,6 @@ export default function CreditSlider({ group, allocation, labelledBy, onChange, 
         </motion.div>
       </div>
 
-      {/* Use names under their stretch of the track (desktop only: there's room) */}
-      <div aria-hidden className="relative -mt-1 hidden h-5 lg:block">
-        {ticks.map(({ use, threshold }, i) => {
-          const start = i === 0 ? 0 : ticks[i - 1].threshold;
-          return (
-            <span
-              key={use.id}
-              className={`absolute truncate pr-1 text-right text-footnote ${value >= threshold ? "text-ink" : "text-muted"}`}
-              style={{ left: `${(start / demand) * 100}%`, width: `${((threshold - start) / demand) * 100}%` }}
-              title={use.label}
-            >
-              {use.label}
-            </span>
-          );
-        })}
-      </div>
     </div>
   );
 }
