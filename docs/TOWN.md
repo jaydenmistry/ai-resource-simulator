@@ -26,7 +26,7 @@ for 11,000 neighbors) and Stoic moderation (spend within a limit; control what y
    - the chatbot card flags **Job applications — Just turned off**;
    - "Just now" (sidebar, or the phone sheet's peek) says what the last move did;
    - "What changed from the even split" lists every group that moved: `Hospital +10 → ✓ Nurses
-     get a sepsis alert about 6 hours before a patient crashes` and `Personal chatbots −10 → ✕
+     get an early warning when a patient might be developing sepsis` and `Personal chatbots −10 → ✕
      Job seekers write résumés and cover letters on their own today`.
 
 Status never relies on color alone: every use has an ON/OFF text badge plus ✓/✕, and deltas
@@ -46,7 +46,7 @@ many more unlock the next use.
 | 📚 School (35) | Reading tutor | 15 | 15 | ON |
 | | Math practice that adapts | 10 | 25 | ON |
 | | Feedback on college essays | 10 | 35 | off |
-| 🌾 Local farms (40) | Drought irrigation schedule (saves ~2M gallons) | 10 | 10 | ON |
+| 🌾 Local farms (40) | Drought irrigation schedule (saves water) | 10 | 10 | ON |
 | | Frost alerts | 5 | 15 | ON |
 | | Crop-disease photo check | 10 | 25 | ON |
 | | Harvest forecast for the co-op | 15 | 40 | off |
