@@ -110,7 +110,7 @@ const TILE_COPY = {
   minerals: RECEIPT_COPY.tiles.minerals,
 } as const;
 
-function Tile({ tile, animate }: { tile: TotalTile; animate: boolean }) {
+function Tile({ tile, animate, className = "" }: { tile: TotalTile; animate: boolean; className?: string }) {
   const copy = TILE_COPY[tile.key];
   const line = tile.line;
   const cmp = line ? comparisonAmount(line) : null;
@@ -118,14 +118,14 @@ function Tile({ tile, animate }: { tile: TotalTile; animate: boolean }) {
   // "Our estimate" / "No number" would repeat the badge, so only tokens and water show a detail line.
   const detail = tile.key === "tokens" || tile.key === "water" ? copy.detail : null;
   return (
-    <div className={`flex min-w-0 flex-col gap-1 rounded-control border-t-4 bg-card p-3 font-sans ring-1 ring-line ${KIND_CLASSES[tile.kind].edge}`}>
+    <div className={`flex min-w-0 flex-col gap-1 rounded-control border-t-4 bg-card p-3 font-sans ring-1 ring-line ${KIND_CLASSES[tile.kind].edge} ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-1">
         <span className="text-eyebrow text-muted uppercase">{copy.caption}</span>
         <KindBadge kind={tile.kind} />
       </div>
       {line && line.value !== null ? (
-        <p className="flex flex-wrap items-baseline gap-x-1 text-figure tabular-nums max-lg:text-[2rem]">
-          <span>
+        <p className="flex flex-wrap items-baseline gap-x-1 text-figure tabular-nums max-sm:text-[1.75rem] sm:max-lg:text-[2rem]">
+          <span className="whitespace-nowrap">
             {line.kind === "modelled_estimate" && <span className="mr-0.5 align-[0.15em] text-[0.6em] text-muted">≈</span>}
             <CountUp value={line.value} animateOnMount={animate} />
           </span>
@@ -262,7 +262,13 @@ export default function ReceiptView({ receipt, print = true, defaultMathOpen }: 
       {tiles.length > 0 && (
         <div className="relative grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           {tiles.map((t) => (
-            <Tile key={t.key} tile={t} animate={print} />
+            <Tile
+              key={t.key}
+              tile={t}
+              animate={print}
+              // Phones: tokens and minerals take full rows so the two estimates sit side by side.
+              className={t.key === "tokens" || t.key === "minerals" ? "max-sm:col-span-2" : ""}
+            />
           ))}
         </div>
       )}
