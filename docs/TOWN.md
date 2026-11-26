@@ -19,12 +19,12 @@ for 11,000 neighbors) and Stoic moderation (spend within a limit; control what y
    You decide who gets what." A badge says the town and numbers are fictional.
 2. **Starting state (10 s):** an even 25/25/25/25 split. Every group already has at least one
    use switched **OFF** (red, ✕, struck through, with what that means for people), and the
-   counter shows **0 credits remaining**. The shortfall is visible before anyone touches a button.
+   budget bar shows **0 of 100 left**. The shortfall is visible before anyone touches a button.
 3. **The key moment (15 s):** to give the hospital more, you must take from someone. Take 10 from
    personal chatbots and give 10 to the hospital:
    - the hospital card flags **Sepsis early warning — Just turned on**;
    - the chatbot card flags **Job applications — Just turned off**;
-   - "Just now" under the counter says what the last move did;
+   - "Just now" (sidebar, or the phone sheet's peek) says what the last move did;
    - "What changed from the even split" lists every group that moved: `Hospital +10 → ✓ Nurses
      get a sepsis alert about 6 hours before a patient crashes` and `Personal chatbots −10 → ✕
      Job seekers write résumés and cover letters on their own today`.
@@ -61,24 +61,40 @@ deliberate: one +5 there is the cheapest visible win.
 
 ## Rules (enforced in `model.ts`, tested)
 
-- Credits move in steps of 5 with −5/+5 buttons (48px tap targets). One round; Reset returns to
-  25/25/25/25.
+- Credits move in steps of 5: drag a group's slider, use its −5/+5 steppers (44px), or focus the
+  slider and use the arrow keys (±5), Page Up/Down (±10), Home and End. One round; Reset returns
+  to 25/25/25/25.
 - Hard invariants: total ≤ 100, each group ≥ 0, each group ≤ its own demand, all multiples of 5.
-  `adjust()` clamps any delta (huge, negative, fractional, NaN) to keep them; a 20,000-step
-  seeded random walk in the tests checks every state.
-- "+" is disabled at 0 remaining (the counter explains: take from another group first) and when a
-  group is fully funded; "−" is disabled at 0. Disabled buttons point to the reason with
-  `aria-describedby`.
+  `adjust()` (steppers) and `setCredits()` (slider) clamp any input to keep them, and seeded
+  20,000-step random walks in the tests check every state.
+- "+" is disabled at 0 left and when a group is fully funded; "−" is disabled at 0. Disabled
+  buttons point to the reason with `aria-describedby`.
+
+## Controls and motion (redesign, docs/REDESIGN.md §5)
+
+- **Budget bar:** one bar of 100 split into the four group colors plus a hatched "unspent"
+  stretch, with "N of 100 left" and Reset at its end. Sticky under the header. Segments resize on
+  `springs.move`. It shares `ViewTransition name="budget-bar"` with the mini bar on the Ask page.
+- **Credit slider:** 1:1 drag that keeps the grab offset, 10px hysteresis so phones still scroll,
+  live snapping to 5 (cards, bar and "What changed" update during the drag). On release, Apple's
+  momentum projection (rate 0.99) picks the step and `springs.snap` settles with the release
+  velocity. Ticks mark where each use switches on.
+- **The budget pushes back:** dragging past what's left (or past full, or below 0) rubber-bands,
+  the "left" number pulses, and a caution line shows for 4 seconds; on release the thumb springs
+  back. Android gets a 10ms buzz at the wall and when a use turns off. Nothing else buzzes.
+- **Use rows:** the ON/OFF pill (always ✓/✕ plus text) pops 0.9 → 1 the moment the slider crosses
+  the tick.
+- Reduced motion: springs become 150ms fades and the pulse becomes an opacity blink.
 
 ## Layout
 
-- Phone (≥ 360px): headline, a sticky compact counter with "Just now", the four cards stacked,
-  then the "What changed" panel.
-- Laptop/projector (≥ 1024px): cards in a 2×2 grid on the left; counter and "What changed" in a
-  sticky column on the right so the consequence stays next to the controls. At ≥ 1280px the
-  simulator widens past the site's `max-w-5xl` (up to 100rem) so it fits on one screen.
+- Phone (≥ 360px): headline, sticky budget bar, the four cards stacked, and a "What changed"
+  bottom sheet with peek (last move and credits left), half, and full detents. Drag or flick the
+  sheet's header; the header button toggles peek and full for keyboard users; Escape closes it.
+- Laptop/projector (≥ 1024px): cards in a 2×2 grid; "What changed" in a sticky sidebar with the
+  last move on top, no scrim. At ≥ 1280px the simulator widens past the site's `max-w-5xl`.
 
 ## Copy
 
-Every user-facing string lives in `scenario.ts` (`GROUPS` and `COPY`), so the plain-language
+Every user-facing string lives in `scenario.ts` (`GROUPS` and `COPY`) or `src/content/ui.ts` (`UI_COPY.town`), so the plain-language
 pass can edit one file without touching components.
