@@ -92,6 +92,7 @@ docker run --rm --network host -e BASE_URL=http://127.0.0.1:3000 -v "$PWD":/repo
 | `src/lib/town`, `src/components/town` | Town scenario, budget model, and UI ([docs/TOWN.md](docs/TOWN.md)) |
 | `src/content` | Methodology factors, sources, explainer ([docs/research/EVIDENCE.md](docs/research/EVIDENCE.md)) |
 | `src/app/sources`, `src/components/shell` | "How we know" page, header, receipt-to-town bridge |
+| `src/app/globals.css`, `src/lib/motion.ts`, `src/components/ui` | Design tokens, type scale, materials, spring presets and gesture math ([docs/REDESIGN.md](docs/REDESIGN.md)) |
 | `e2e/` | Playwright browser tests (desktop 1440px and phone 360px) |
 
 The project was built by four Claude Code sessions working from [docs/BRIEF.md](docs/BRIEF.md).

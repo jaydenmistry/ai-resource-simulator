@@ -1,7 +1,7 @@
 # UI redesign plan
 
 Based on the apple-design skill (`~/.agents/skills/apple-design/SKILL.md`: WWDC *Designing Fluid
-Interfaces*, *Details of UI Typography*, *Principles of Great Design*). Plan only; nothing here is built yet.
+Interfaces*, *Details of UI Typography*, *Principles of Great Design*). Phases 1 to 3b are built; see §12 for what shipped and what didn't.
 
 ## 0. Constraints that shape everything
 
@@ -292,3 +292,23 @@ is in dark mode, a dark page on a projector washes out.
 
 Shared building blocks live in `src/components/ui/` (agent 1): `Sheet`, `Disclosure`, `SegmentedNav`, `Pressable`
 styles, and `src/lib/motion.ts` (spring tokens + `useReducedMotion`). Ask agent 1 for changes there instead of forking.
+
+## 12. Status (2026-11-30)
+
+Shipped on `main`:
+
+- **Phase 1:** system fonts, type scale, tokens, materials, translucent sticky header with sliding
+  segmented nav, press feedback, reduced motion / transparency / contrast, directional route
+  transitions, sticky table of contents on How we know.
+- **Phase 2:** composer, one card per exchange, receipt totals tiles with kind badges, "Show the math"
+  disclosure, print reveal and count-up, inline error card, EXAMPLE watermark.
+- **Phase 3 / 3b:** budget bar, draggable credit sliders with momentum and the rubber-band budget wall,
+  live "What changed", use-row flip feedback, haptics on Android, phone bottom sheet with detents,
+  receipt-to-town budget-bar morph.
+
+Deliberately skipped: the 0.97 page scale behind the full sheet, slider tick labels (the use rows list
+them), sound, motion blur, swipe navigation. Dark mode and source hover previews stay in Phase 4.
+
+Not verified by automation: touch drag vs. scroll on a real iPhone/Android, the budget-bar morph in a
+real browser (headless Chromium starts the view transition but it's too fast to inspect), and the
+projector from the back row.
