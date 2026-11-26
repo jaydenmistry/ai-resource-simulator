@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
-import { getSource } from "@/content/sources";
 import { comparisonFor } from "@/lib/receipt/comparisons";
 import { reducedFade, springs } from "@/lib/motion";
 import type { EvidenceKind, Receipt, ReceiptLine } from "@/lib/types";
 import CountUp from "./CountUp";
+import SourceLink from "./SourceLink";
 import { RECEIPT_COPY } from "./copy";
 import {
   CATEGORY_LABEL,
@@ -38,11 +38,7 @@ export function KindBadge({ kind }: { kind: EvidenceKind }) {
 }
 
 function SourceLinks({ ids }: { ids: string[] }) {
-  return ids.map((id) => (
-    <Link key={id} href={`/sources#${id}`} className="text-accent underline underline-offset-2">
-      {getSource(id)?.short ?? id}
-    </Link>
-  ));
+  return ids.map((id) => <SourceLink key={id} id={id} />);
 }
 
 /** One itemized line, inside "Show the math". Content unchanged from the original receipt. */
