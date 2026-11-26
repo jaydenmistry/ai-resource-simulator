@@ -177,10 +177,10 @@ function MathDisclosure({ lines, defaultOpen }: { lines: ReceiptLine[]; defaultO
           <motion.div
             key="math"
             id={id}
-            className="overflow-hidden"
-            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            // Clip only while the height animates, so source previews can overflow once open.
+            initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0, overflow: "hidden" }}
+            animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1, overflow: "hidden", transitionEnd: { overflow: "visible" } }}
+            exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0, overflow: "hidden" }}
             transition={reduce ? reducedFade : springs.default}
           >
             {groups.map((g) => (
@@ -217,7 +217,12 @@ export default function ReceiptView({ receipt, print = true, defaultMathOpen }: 
   const reveal = print
     ? reduce
       ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: reducedFade }
-      : { initial: { clipPath: "inset(0 0 100% 0)" }, animate: { clipPath: "inset(0 0 0% 0)" }, transition: springs.default }
+      : {
+          initial: { clipPath: "inset(0 0 100% 0)" },
+          // Drop the clip once printed, so source previews aren't cut at the receipt's edge.
+          animate: { clipPath: "inset(0 0 0% 0)", transitionEnd: { clipPath: "none" } },
+          transition: springs.default,
+        }
     : {};
   return (
     <motion.section
