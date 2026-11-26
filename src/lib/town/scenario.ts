@@ -173,12 +173,17 @@ export const GROUPS: readonly TownGroup[] = [
   },
 ];
 
+/** Lowercase a label's first letter for mid-sentence use, but keep acronyms like "AI". */
+function lowerFirst(label: string): string {
+  return /^[A-Z]{2}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1);
+}
+
 /** UI copy for the simulator. */
 export const COPY = {
   fictionalBadge: "Fictional town · made-up numbers for illustration",
   framing: (demand: number) =>
     `It's ${TOWN.year} in ${TOWN.name}, ${TOWN.state}. The town gets ${BUDGET} computing credits today, but requests add up to ${demand}. You decide who gets what.`,
-  why: "In this imagined future, every AI answer is known to cost power and water, so the town shares one daily budget, the same way towns ration water in a drought.",
+  why: "In this imagined future, everyone can see what AI costs in power and water, so the town shares one daily budget, the same way towns ration water in a drought.",
   remainingLabel: `of ${BUDGET} left`,
   unspent: (n: number) => `${n} credits unspent. Nobody is using them.`,
   allSpent: "All spent. To give more, take from another group.",
@@ -204,8 +209,8 @@ export const COPY = {
   lastMoveNone: (group: string, sign: string) => `${group} ${sign}${STEP}: nothing turned on or off.`,
   lastMoveNoneBy: (group: string, delta: number) =>
     `${group} ${delta > 0 ? "+" : "−"}${Math.abs(delta)}: nothing turned on or off.`,
-  lastMoveNextOn: (needed: number, label: string) => `${needed} more turns on ${label.toLowerCase()}.`,
-  lastMoveNextOff: (extra: number, label: string) => `Take ${extra} more and ${label.toLowerCase()} turns off.`,
+  lastMoveNextOn: (needed: number, label: string) => `Add ${needed} more to turn on ${lowerFirst(label)}.`,
+  lastMoveNextOff: (extra: number, label: string) => `Take ${extra} more and ${lowerFirst(label)} turns off.`,
   lastMoveNothingOn: "Nothing is left on here.",
   reflection: `Every credit you give one group is a credit someone else doesn't get. So you aren't just choosing for yourself, you're choosing for ${TOWN.population} neighbors.`,
   groupsLabel: "Town groups",
