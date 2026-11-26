@@ -129,6 +129,19 @@ test("receipt (mocked): totals always visible, math disclosure, no overflow", as
   await expect(receipt.getByText("0.015–0.12 Wh")).toHaveCount(phone ? 1 : 0);
 
   await expect(page.getByRole("link", { name: /town.s comput\w* budget/i })).toBeVisible();
+
+  // Desktop: hovering a source link previews it; the link still goes to /sources#<id>.
+  if (!phone) {
+    // The context box's link: always shown, whatever state the math disclosure is in.
+    const link = receipt.locator('a[href="/sources#google-2025-gemini-footprint"]').last();
+    await link.hover();
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText(/used for/i);
+    await page.mouse.move(0, 0);
+    await expect(tip).toHaveCount(0);
+  }
+
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
