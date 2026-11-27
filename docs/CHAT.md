@@ -38,13 +38,16 @@ All of these are read at request time, never at build. Only `GEMINI_API_KEY` is 
 | `GEMINI_TIMEOUT_MS` | `20000` | the upstream call is aborted after this long (the client gives up at 30 s) |
 | `RATE_LIMIT_PER_MINUTE` | `30` | per client IP |
 | `RATE_LIMIT_PER_HOUR` | `300` | per client IP |
+| `GLOBAL_RATE_LIMIT_PER_MINUTE` | `120` | across all visitors (bounds spend if per-IP limits are evaded) |
+| `MAX_CONCURRENT_REQUESTS` | `8` | Gemini calls in flight at once; extra requests get 429 |
+| `ORIGIN_AUTH_SECRET` | (off) | optional origin lock, see [SECURITY.md](SECURITY.md) |
 | `DAILY_REQUEST_CAP` | `1500` | total requests per UTC day, across all visitors |
 | `DAILY_TOKEN_CAP` | `1000000` | total tokens per UTC day (`0` disables it) |
 | `DUPLICATE_TTL_MS` | `600000` | how long a `requestId` is remembered |
 
 **Classroom note:** everyone on campus Wi-Fi may share one public IP. With the defaults, the whole room shares 30 questions per minute. Raise `RATE_LIMIT_PER_MINUTE` for the demo if needed; the daily caps still bound total cost.
 
-The client IP is the first entry of `x-forwarded-for` (set by Traefik/Dokploy), falling back to `x-real-ip`, then `"unknown"`.
+The client IP is Cloudflare's `CF-Connecting-IP`, falling back to the first entry of `x-forwarded-for`, then `x-real-ip`, then `"unknown"`; only valid IP addresses are accepted. (Traefik doesn't trust incoming `x-forwarded-for`, so behind the proxy chain it names the proxy, not the visitor.) Cross-site browser requests get 403 and non-JSON bodies 400. See [SECURITY.md](SECURITY.md).
 
 **All limits are in-memory** (single container). Rate limits, duplicate ids, and the daily counters **reset when the server restarts**.
 

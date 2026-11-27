@@ -1,0 +1,83 @@
+# Security
+
+Audit date: 2026-11-30, at commit range ending with the security hardening commits on `main`.
+Scope: the Next.js app, its API, the Docker image, dependencies, the repo, and the deployment path
+(browser → Cloudflare → edge Traefik on Proxmox → Dokploy Traefik → container).
+
+## What an attacker could want here
+
+The site has no accounts, no database, no cookies and no user data. The things worth protecting:
+
+1. **The Gemini API key** (cost and abuse on Jayden's Google account).
+2. **The Gemini quota/bill** (someone scripting thousands of questions).
+3. **The server** (code execution through a framework bug).
+4. **The demo** (the site going down or showing something offensive on the projector).
+5. **Visitors** (XSS, clickjacking).
+
+## Protections in place
+
+| Threat | Protection | Where |
+|---|---|---|
+| Key leak | Key only read server-side at request time; never `NEXT_PUBLIC_`; never logged; error messages never include upstream text. Verified absent from git history, client bundles, served pages, image files and logs. `.env` is gitignored, dockerignored, and mode 600 locally. | `src/lib/server/config.ts`, `errors.ts`, `.gitignore`, `.dockerignore` |
+| Quota abuse from one client | Per-IP limits (30/min, 300/h) keyed on Cloudflare's `CF-Connecting-IP`; IP values validated so junk can't become a key. | `ip.ts`, `rateLimit.ts` |
+| Quota abuse from many clients / forged IPs | Global limit (120/min across everyone), at most 8 Gemini calls in flight, daily caps (1,500 requests, 1M tokens), 400 output tokens and 600 input characters per question, 20 s timeout. | `handleChat.ts`, `state.ts`, `usageCap.ts`, `config.ts` |
+| Other websites spending the quota through visitors' browsers | Cross-site requests refused (`Sec-Fetch-Site` / `Origin`), JSON content type required (forces a CORS preflight that fails). | `isCrossSite` in `handleChat.ts` |
+| Memory exhaustion | Request body streamed with a byte cap (never buffered past ~4.6 KB); duplicate-id cache and rate-limiter maps capped. | `readBodyLimited`, `dedupe.ts`, `rateLimit.ts` |
+| Framework RCE (React Server Components) | `src/proxy.ts` refuses any request carrying `Next-Action` and any non-GET request except `POST /api/chat`, so React's Server Function decoder never sees attacker input. See "Known issue" below. | `src/proxy.ts` |
+| XSS | React escapes all text; no `dangerouslySetInnerHTML`, `eval` or HTML from users or the model. CSP limits scripts, connections, frames, objects, base URL and form targets to this origin. | `next.config.ts` |
+| Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY`. | `next.config.ts` |
+| Downgrade / sniffing / leaks | HSTS (2 years), `nosniff`, strict referrer policy, Permissions-Policy denying sensors/camera/mic/payment, COOP/CORP same-origin, no `X-Powered-By`, no browser source maps. API responses `no-store` + `noindex`. | `next.config.ts` |
+| Offensive output on the projector | Gemini safety settings block medium-and-above harassment, hate, sexual and dangerous content; the system prompt keeps answers classroom-appropriate and resists "ignore your instructions". | `src/lib/gemini/client.ts`, `prompt.ts` |
+| Container compromise | Non-root user with no shell login; app files owned by root (the process can't modify its own code); only `.next/cache` writable; npm, npx, yarn and corepack removed; Alpine packages upgraded at build. | `Dockerfile` |
+| Supply chain | Lockfile with integrity hashes for every package; `npm ci --ignore-scripts` in the image build; registry signatures verified (111 attestations); `npm audit`: 0 vulnerabilities; Dependabot alerts and security updates enabled; GitHub secret scanning and push protection enabled. | `Dockerfile`, repo settings |
+
+Every row above has a unit test (`src/lib/server/security.test.ts`, `src/proxy.test.ts`) or an
+end-to-end test (`e2e/security.spec.ts`), and the e2e suite fails on any CSP violation in the browser.
+
+## Known issue: React RSC advisory (GHSA-xqc2-xf4c-x3h3)
+
+Next.js 16.4.6 is the newest stable release, and it bundles a React canary from 2026-10-02 that
+predates the fix for an unauthenticated RCE in the React Server Components transport (fixed in
+React 19.3.1). The app defines no Server Functions, and `src/proxy.ts` blocks the request shapes that
+reach the vulnerable decoder (Server Action headers and POSTs to pages). The top-level `react` and
+`react-dom` are on 19.3.1.
+
+**To do:** upgrade to the first stable Next.js 16.5.x once it's out and at least a week old, rebuild,
+and run the full test suite. Keep `src/proxy.ts` either way.
+
+## Residual risks and what to do about them (needs Jayden; not possible from the repo)
+
+1. **Origin bypass (most important).** The server at `69.61.110.26` answers `ai.jmistry.com`
+   directly, skipping Cloudflare, so someone can forge `CF-Connecting-IP` and spread requests over
+   fake IPs. The global limits still cap cost, but the per-IP limit can be dodged. Fix it with the
+   built-in origin lock:
+   1. Generate a secret: `openssl rand -hex 32`.
+   2. Cloudflare → jmistry.com → **Rules → Transform Rules → Modify Request Header** → Create rule.
+      When hostname equals `ai.jmistry.com`: **Set static** header `X-Origin-Auth` = the secret.
+   3. Dokploy → app → Environment: `ORIGIN_AUTH_SECRET=<the secret>` → Deploy.
+   4. Check: `https://ai.jmistry.com` loads; `curl -k --resolve ai.jmistry.com:443:69.61.110.26 https://ai.jmistry.com/` returns 403.
+
+   (Alternative: an `ipAllowList` middleware with Cloudflare's IP ranges on the `ai.jmistry.com`
+   router in the edge Traefik, but that file is generated by your sync script.)
+2. **Cloudflare settings.** SSL/TLS mode **Full (strict)** if the edge Traefik has a valid
+   certificate for `ai.jmistry.com`, otherwise Full; **Always Use HTTPS** on; minimum TLS 1.2;
+   a **WAF rate-limiting rule** on `/api/chat` (e.g. block an IP above 20 requests per 10 seconds);
+   Bot Fight Mode on.
+3. **Gemini key.** In Google Cloud Console → Credentials: restrict the key to the **Generative
+   Language API**; set a **quota limit** and a **budget alert** on the project. If the key was ever
+   pasted anywhere public, rotate it and update Dokploy.
+4. **Same server, other doors.** The edge Traefik also routes the Dokploy dashboard and the Proxmox
+   UI (`apps/dokploy.yml`, `apps/proxmox.yml`). Anyone who gets into either owns this site too.
+   Make sure both use strong unique passwords and 2FA, or put them behind Authentik/a VPN only.
+5. **Shared classroom IP.** A class on campus Wi-Fi may share one public IP, which shares the
+   per-IP limit. For the presentation, set `RATE_LIMIT_PER_MINUTE=60` (the global limit still caps cost).
+
+## Re-checking
+
+```bash
+npm audit && npm audit signatures
+npm run lint && npm run typecheck && npm test && npm run build
+# against a running server or the Docker image:
+BASE_URL=http://localhost:3000 npm run test:e2e      # includes e2e/security.spec.ts
+curl -sI https://ai.jmistry.com | grep -i -E "content-security|strict-transport|x-frame"
+```
