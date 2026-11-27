@@ -14,6 +14,10 @@ export interface ChatConfig {
   timeoutMs: number;
   ratePerMinute: number;
   ratePerHour: number;
+  /** Across all visitors: bounds spend even if per-IP limits are evaded. */
+  globalRatePerMinute: number;
+  /** Gemini calls allowed in flight at once. */
+  maxConcurrent: number;
   dailyRequestCap: number;
   /** 0 disables the token cap. */
   dailyTokenCap: number;
@@ -41,6 +45,8 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ChatConfig {
     timeoutMs: intFromEnv(env, "GEMINI_TIMEOUT_MS", 20_000, 1000),
     ratePerMinute: intFromEnv(env, "RATE_LIMIT_PER_MINUTE", 30, 1),
     ratePerHour: intFromEnv(env, "RATE_LIMIT_PER_HOUR", 300, 1),
+    globalRatePerMinute: intFromEnv(env, "GLOBAL_RATE_LIMIT_PER_MINUTE", 120, 1),
+    maxConcurrent: intFromEnv(env, "MAX_CONCURRENT_REQUESTS", 8, 1),
     dailyRequestCap: intFromEnv(env, "DAILY_REQUEST_CAP", 1500, 1),
     dailyTokenCap: intFromEnv(env, "DAILY_TOKEN_CAP", 1_000_000, 0),
     duplicateTtlMs: intFromEnv(env, "DUPLICATE_TTL_MS", 10 * 60_000, 1000),
