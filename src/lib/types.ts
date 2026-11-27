@@ -81,6 +81,7 @@ export type ChatErrorCode =
   | "timeout"
   | "invalid_input"
   | "duplicate"
+  | "forbidden"
   | "upstream_error";
 
 /** POST /api/chat response body. */

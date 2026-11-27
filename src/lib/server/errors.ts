@@ -9,6 +9,7 @@ const MESSAGES: Record<ChatErrorCode, string> = {
   timeout: "The AI took too long to answer. Please try again.",
   invalid_input: "That request didn't look right. Please try again.",
   duplicate: "That question was already sent.",
+  forbidden: "Questions can only be sent from this site.",
   upstream_error: "The AI service had a problem answering. Please try again.",
 };
 
@@ -20,6 +21,7 @@ const STATUS: Record<ChatErrorCode, number> = {
   timeout: 504,
   invalid_input: 400,
   duplicate: 409,
+  forbidden: 403,
   upstream_error: 502,
 };
 

@@ -1,6 +1,8 @@
 /**
  * POST /api/chat logic, kept out of the route file so it can be tested.
- * Order: rate limit → validate → duplicate → credentials → daily cap → Gemini → receipt.
+ * Order: same-site check → rate limits (per IP, then global) → content type →
+ * bounded body read → validate → duplicate → credentials → daily cap →
+ * concurrency gate → Gemini → receipt. See docs/SECURITY.md.
  */
 import type { ChatResponse } from "@/lib/types";
 import { generateAnswer } from "@/lib/gemini/client";
@@ -12,22 +14,77 @@ import { clientIp } from "./ip";
 import { guardsFor } from "./state";
 import { validateChatRequest } from "./validate";
 
+/**
+ * Reject requests a browser sends on behalf of another website, so a third-party page
+ * can't make its visitors spend this app's Gemini quota. Browsers always send
+ * Sec-Fetch-Site and/or Origin on cross-site POSTs; non-browser clients send neither
+ * and are still covered by the rate limits.
+ */
+export function isCrossSite(headers: Headers): boolean {
+  const site = headers.get("sec-fetch-site");
+  // Browsers set Sec-Fetch-Site themselves and pages can't forge it, so when present it decides.
+  if (site) return site !== "same-origin" && site !== "none";
+  const origin = headers.get("origin");
+  if (!origin) return false;
+  if (origin === "null") return true;
+  const host = (headers.get("x-forwarded-host") ?? headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  try {
+    return new URL(origin).host.toLowerCase() !== host;
+  } catch {
+    return true;
+  }
+}
+
+/** Read at most `maxBytes` of the body; null if it's larger. Never buffers an oversized body. */
+export async function readBodyLimited(request: Request, maxBytes: number): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > maxBytes) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const buf = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks) {
+    buf.set(c, off);
+    off += c.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(buf);
+}
+
 export async function handleChat(request: Request, env: NodeJS.ProcessEnv = process.env): Promise<Response> {
   const config = readConfig(env);
-  const { limiter, dedupe, cap } = guardsFor(config);
+  const { limiter, global, dedupe, cap, gate } = guardsFor(config);
+
+  if (isCrossSite(request.headers)) return errorResponse("forbidden");
 
   const rate = limiter.hit(clientIp(request.headers));
   if (!rate.ok) return errorResponse("rate_limited", { retryAfter: rate.retryAfter });
+  const all = global.hit("all");
+  if (!all.ok) return errorResponse("rate_limited", { retryAfter: all.retryAfter });
 
-  // Bound the body before parsing (message + id + JSON overhead).
-  const maxBody = config.maxInputChars * 6 + 1024;
-  if (Number(request.headers.get("content-length") ?? 0) > maxBody) {
-    return errorResponse("invalid_input", { message: `Please keep your question under ${config.maxInputChars} characters.` });
-  }
-  const raw = await request.text().catch(() => "");
-  if (raw.length > maxBody) {
-    return errorResponse("invalid_input", { message: `Please keep your question under ${config.maxInputChars} characters.` });
-  }
+  // JSON only: also forces a CORS preflight for any cross-origin script, which fails (no CORS headers).
+  const type = request.headers.get("content-type") ?? "";
+  if (!/^application\/json\s*(;|$)/i.test(type)) return errorResponse("invalid_input");
+
+  // Bound the body before parsing (message + id + JSON overhead, in bytes; UTF-8 is up to 4 bytes/char).
+  const tooLong = `Please keep your question under ${config.maxInputChars} characters.`;
+  const raw = await readBodyLimited(request, config.maxInputChars * 6 + 1024);
+  if (raw === null) return errorResponse("invalid_input", { message: tooLong });
   let body: unknown;
   try {
     body = JSON.parse(raw);
@@ -41,10 +98,11 @@ export async function handleChat(request: Request, env: NodeJS.ProcessEnv = proc
 
   if (!config.apiKey) return errorResponse("missing_credentials");
 
-  const slot = cap.reserve();
-  if (!slot.ok) return errorResponse("usage_cap_reached", { retryAfter: slot.retryAfter });
-
+  if (!gate.tryAcquire()) return errorResponse("rate_limited", { retryAfter: 5 });
   try {
+    const slot = cap.reserve();
+    if (!slot.ok) return errorResponse("usage_cap_reached", { retryAfter: slot.retryAfter });
+
     const result = await generateAnswer({
       apiKey: config.apiKey,
       model: config.model,
@@ -61,6 +119,8 @@ export async function handleChat(request: Request, env: NodeJS.ProcessEnv = proc
     // Log the code only: never the upstream message, the question, or the key.
     console.warn(`[api/chat] ${code}`);
     return errorResponse(code, code === "quota_exhausted" ? { retryAfter: 60 } : {});
+  } finally {
+    gate.release();
   }
 }
 
