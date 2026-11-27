@@ -21,7 +21,7 @@ export const SOURCES: Source[] = [
     url: "https://arxiv.org/abs/2508.15734",
     type: "primary_disclosure",
     supports:
-      "The median Gemini Apps text prompt in May 2025 used 0.24 Wh of electricity and 0.26 mL of data-center cooling water. We use it as the anchor for our per-token energy estimate and on-site water ratio.",
+      "Google's measurement of its median Gemini app prompt in May 2025: 0.24 Wh of electricity and 0.26 mL of cooling water. Our electricity and cooling-water estimates start from it.",
     verified: true,
     notes: "Google's own measurement, not independently audited. The water figure covers data-center cooling only and leaves out water used at power plants. The paper doesn't give token counts. A narrower method (AI chips only, most efficient data centers) gives 0.10 Wh. Google also summarized the results in an August 2025 blog post.",
   },
@@ -36,7 +36,7 @@ export const SOURCES: Source[] = [
     url: "https://arxiv.org/abs/2304.03271",
     type: "peer_reviewed",
     supports:
-      "AI's water footprint includes on-site cooling water plus water consumed generating its electricity. Their Georgia factor (2.309 L/kWh) sets the high end of our off-site water range.",
+      "AI uses water twice: to cool the data center and to generate its electricity. The paper's Georgia figure sets the top of our power-plant water range.",
     verified: true,
     notes: "Its Georgia row describes a Microsoft data center that was still under construction in 2023, so the values are projections. The power-plant water factor comes from the World Resources Institute and includes evaporation from hydropower reservoirs.",
   },
@@ -51,7 +51,7 @@ export const SOURCES: Source[] = [
     url: "https://doi.org/10.1088/1748-9326/7/4/045802",
     type: "peer_reviewed",
     supports:
-      "Water consumed per MWh by each type of power plant (e.g. cooling-tower nuclear 672 gal/MWh, coal 687, gas combined-cycle 205, solar PV about 1), used to build our Georgia grid water factor.",
+      "How much water each kind of power plant uses up per unit of electricity. We combined these with Georgia's mix to get the power-plant water figure.",
     verified: true,
     notes: "National median values for each type of plant. The authors note cooling-tower plants can differ by about 17% depending on location.",
   },
@@ -65,7 +65,7 @@ export const SOURCES: Source[] = [
     url: "https://www.eia.gov/electricity/state/georgia/",
     type: "primary_disclosure",
     supports:
-      "In 2024 Georgia generated 139.8 million MWh: natural gas 40.7%, nuclear 34.3%, coal 12.8%, solar 6.6%, wood 3.6%, hydro 2.1%.",
+      "Where Georgia's electricity came from in 2024: natural gas 40.7%, nuclear 34.3%, coal 12.8%, solar 6.6%, wood 3.6%, hydro 2.1%.",
     verified: true,
     notes: "Shares come from the EIA state data tables (Table 5, net generation by energy source).",
   },
@@ -108,7 +108,7 @@ export const SOURCES: Source[] = [
     url: "https://www.ajc.com/business/2025/07/psc-oks-energy-plan-for-georgia-power-locking-in-reliance-on-fossil-fuels",
     type: "news",
     supports:
-      "Georgia Power's forecast of 8,200 MW of new peak demand by winter 2031 is 'nearly all of it from data centers', and PSC staff questioned whether that demand will materialize.",
+      "Georgia Power's forecast of 8,200 MW of new peak demand by winter 2031 is “nearly all of it from data centers,” and PSC staff questioned whether that demand will materialize.",
     verified: true,
     notes: "News report. Utility Dive (July 16, 2025) quotes the PSC saying staff and the company disagreed on how much new demand large customers would add, “although both sides did agree it would be significant.”",
   },
@@ -156,7 +156,7 @@ export const SOURCES: Source[] = [
     url: "https://yalebooks.yale.edu/book/9780300264630/atlas-of-ai/",
     type: "course",
     supports:
-      "AI is an extractive industry built from minerals, energy and water, and the language of 'the cloud' hides how physical it is.",
+      "AI is an extractive industry built from minerals, energy and water, and talk of “the cloud” hides how physical it is.",
     verified: true,
     notes: "Course reading.",
   },
