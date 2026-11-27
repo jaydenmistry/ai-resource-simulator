@@ -117,9 +117,12 @@ body {
   font-optical-sizing: auto;
 }
 
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* In the base layer so a component can opt out with outline-none when it draws its own ring. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
