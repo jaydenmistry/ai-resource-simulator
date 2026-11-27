@@ -1,4 +1,12 @@
-import { GoogleGenAI, ThinkingLevel, type GenerateContentConfig, type ThinkingConfig } from "@google/genai";
+import {
+  GoogleGenAI,
+  HarmBlockThreshold,
+  HarmCategory,
+  ThinkingLevel,
+  type GenerateContentConfig,
+  type SafetySetting,
+  type ThinkingConfig,
+} from "@google/genai";
 import type { TokenUsage } from "@/lib/types";
 import { SYSTEM_INSTRUCTION } from "./prompt";
 import { toPlainText } from "./text";
@@ -48,6 +56,17 @@ export function usageFrom(meta: {
   };
 }
 
+/**
+ * Classroom-appropriate filtering: block medium-or-higher harassment, hate, sexual and
+ * dangerous content. A blocked answer comes back empty and shows the DECLINED line.
+ */
+export const SAFETY_SETTINGS: SafetySetting[] = [
+  HarmCategory.HARM_CATEGORY_HARASSMENT,
+  HarmCategory.HARM_CATEGORY_HATE_SPEECH,
+  HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
+  HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
+].map((category) => ({ category, threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE }));
+
 const DECLINED = "(The model didn't give an answer to that one. Try asking a different way.)";
 
 let cached: { key: string; client: GoogleGenAI } | null = null;
@@ -64,6 +83,7 @@ export async function generateAnswer(req: AnswerRequest): Promise<AnswerResult> 
     systemInstruction: SYSTEM_INSTRUCTION,
     maxOutputTokens: req.maxOutputTokens,
     thinkingConfig: thinkingConfigFor(req.model),
+    safetySettings: SAFETY_SETTINGS,
     abortSignal: controller.signal,
   };
   try {
