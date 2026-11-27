@@ -307,7 +307,7 @@ Shipped on `main`:
   receipt-to-town budget-bar morph.
 
 Deliberately skipped: the 0.97 page scale behind the full sheet, slider tick labels (the use rows list
-them), sound, motion blur, swipe navigation. Dark mode and source hover previews stay in Phase 4.
+them), sound, motion blur, swipe navigation. Dark mode stays in Phase 4. Source hover previews shipped (desktop only, `SourceLink.tsx`).
 
 Not verified by automation: touch drag vs. scroll on a real iPhone/Android, the budget-bar morph in a
 real browser (headless Chromium starts the view transition but it's too fast to inspect), and the
