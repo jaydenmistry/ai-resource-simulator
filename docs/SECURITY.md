@@ -19,11 +19,11 @@ The site has no accounts, no database, no cookies and no user data. The things w
 | Threat | Protection | Where |
 |---|---|---|
 | Key leak | Key only read server-side at request time; never `NEXT_PUBLIC_`; never logged; error messages never include upstream text. Verified absent from git history, client bundles, served pages, image files and logs. `.env` is gitignored, dockerignored, and mode 600 locally. | `src/lib/server/config.ts`, `errors.ts`, `.gitignore`, `.dockerignore` |
-| Quota abuse from one client | Per-IP limits (30/min, 300/h) keyed on Cloudflare's `CF-Connecting-IP`; IP values validated so junk can't become a key. | `ip.ts`, `rateLimit.ts` |
-| Quota abuse from many clients / forged IPs | Global limit (120/min across everyone), at most 8 Gemini calls in flight, daily caps (1,500 requests, 1M tokens), 400 output tokens and 600 input characters per question, 20 s timeout. | `handleChat.ts`, `state.ts`, `usageCap.ts`, `config.ts` |
+| Quota abuse from one client | Per-IP limits (30/min, 300/h) keyed on Cloudflare's `CF-Connecting-IP`; IP values validated so junk can't become a key. IPv6 clients are bucketed per /64 (every home or phone owns one, so rotating addresses inside it doesn't reset the limit); IPv4-mapped IPv6 counts as IPv4. | `ip.ts`, `rateLimit.ts` |
+| Quota abuse from many clients / forged IPs | Global limit (120/min across everyone, counted only for requests that would actually call Gemini, so cheap junk can't use it up and lock out the class), at most 8 Gemini calls in flight, daily caps (1,500 requests, 1M tokens), 400 output tokens and 600 input characters per question, 20 s timeout. | `handleChat.ts`, `state.ts`, `usageCap.ts`, `config.ts` |
 | Other websites spending the quota through visitors' browsers | Cross-site requests refused (`Sec-Fetch-Site` / `Origin`), JSON content type required (forces a CORS preflight that fails). | `isCrossSite` in `handleChat.ts` |
 | Memory exhaustion | Request body streamed with a byte cap (never buffered past ~4.6 KB); duplicate-id cache and rate-limiter maps capped. | `readBodyLimited`, `dedupe.ts`, `rateLimit.ts` |
-| Framework RCE (React Server Components) | `src/proxy.ts` refuses any request carrying `Next-Action` and any non-GET request except `POST /api/chat`, so React's Server Function decoder never sees attacker input. See "Known issue" below. | `src/proxy.ts` |
+| Framework RCE (React Server Components) | `src/proxy.ts` runs on **every** path (no exclusions, so lookalike paths like `/robots.txtX` can't slip past) and refuses any request carrying `Next-Action` and any non-GET request except `POST /api/chat`, so React's Server Function decoder never sees attacker input. See "Known issue" below. | `src/proxy.ts` |
 | XSS | React escapes all text; no `dangerouslySetInnerHTML`, `eval` or HTML from users or the model. CSP limits scripts, connections, frames, objects, base URL and form targets to this origin. | `next.config.ts` |
 | Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY`. | `next.config.ts` |
 | Downgrade / sniffing / leaks | HSTS (2 years), `nosniff`, strict referrer policy, Permissions-Policy denying sensors/camera/mic/payment, COOP/CORP same-origin, no `X-Powered-By`, no browser source maps. API responses `no-store` + `noindex`. | `next.config.ts` |
@@ -33,6 +33,20 @@ The site has no accounts, no database, no cookies and no user data. The things w
 
 Every row above has a unit test (`src/lib/server/security.test.ts`, `src/proxy.test.ts`) or an
 end-to-end test (`e2e/security.spec.ts`), and the e2e suite fails on any CSP violation in the browser.
+
+## Independent review
+
+Agent 2 reviewed the hardening adversarially and found four issues, all fixed with regression tests:
+
+1. **High:** the proxy's exclusion pattern wasn't anchored, so `POST /robots.txtX`, `/favicon.icoX`,
+   `/_next/staticX` and `/_next/imageX` skipped the proxy and reached Next's Server Action handler.
+   Fixed; the proxy now runs on every path, including build assets (which now answer writes with 405
+   instead of a 500).
+2. **Medium:** invalid requests counted toward the global limit, so junk could lock everyone out.
+   The global limit now counts only requests about to call Gemini.
+3. **Medium:** IPv6 clients could rotate addresses inside their /64 to dodge the per-IP limit. Fixed.
+4. **Low:** old browsers without `Sec-Fetch-Site` could get a false 403 if a proxy reported the host
+   with a port or in a later `X-Forwarded-Host` entry. Fixed; modern browsers were never affected.
 
 ## Known issue: React RSC advisory (GHSA-xqc2-xf4c-x3h3)
 
