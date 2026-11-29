@@ -7,7 +7,7 @@ vi.mock("@google/genai", async (importOriginal) => {
 });
 
 import { handleChat, isCrossSite, readBodyLimited } from "./handleChat";
-import { clientIp } from "./ip";
+import { clientIp, ipKey } from "./ip";
 import { SlidingWindowLimiter } from "./rateLimit";
 import { ConcurrencyGate, resetGuards } from "./state";
 import { SAFETY_SETTINGS } from "@/lib/gemini/client";
@@ -45,7 +45,7 @@ describe("clientIp", () => {
   });
   it("ignores values that aren't IPs so junk can't become a rate-limit key", () => {
     expect(clientIp(new Headers({ "cf-connecting-ip": "x".repeat(5000), "x-forwarded-for": "<script>, 1.2.3.4" }))).toBe("unknown");
-    expect(clientIp(new Headers({ "x-forwarded-for": "2001:DB8::1" }))).toBe("2001:db8::1");
+    expect(clientIp(new Headers({ "x-forwarded-for": "2001:DB8::1" }))).toBe("2001:db8:0:0::/64");
   });
 });
 
@@ -97,6 +97,28 @@ describe("request body", () => {
   it("rejects a declared oversized length before reading", async () => {
     const r = new Request("http://x/api/chat", { method: "POST", body: "{}", headers: { "content-length": "99999999" } });
     expect(await readBodyLimited(r, 1000)).toBeNull();
+  });
+});
+
+describe("ipKey", () => {
+  it("buckets IPv6 by /64 so rotating the low bits doesn't dodge the per-IP limit", () => {
+    expect(ipKey("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2::/64");
+    expect(ipKey("2001:db8:1:2::1")).toBe(ipKey("2001:db8:1:2:ffff::9"));
+    expect(ipKey("2001:db8:1:3::1")).not.toBe(ipKey("2001:db8:1:2::1"));
+    expect(ipKey("::1")).toBe("0:0:0:0::/64");
+  });
+  it("treats IPv4-mapped IPv6 as IPv4 and leaves IPv4 alone", () => {
+    expect(ipKey("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(ipKey("::ffff:cb00:7107")).toBe("203.0.113.7");
+    expect(ipKey("203.0.113.7")).toBe("203.0.113.7");
+  });
+  it("shares one bucket across a /64 through CF-Connecting-IP", async () => {
+    const e = env({ RATE_LIMIT_PER_MINUTE: "2" });
+    const from = (ip: string) => handleChat(req(json({ message: "a", requestId: id() }), { "cf-connecting-ip": ip }), e);
+    expect((await from("2001:db8:5:5::1")).status).toBe(200);
+    expect((await from("2001:db8:5:5::2")).status).toBe(200);
+    expect((await from("2001:db8:5:5:dead:beef::3")).status).toBe(429);
+    expect((await from("2001:db8:5:6::1")).status).toBe(200);
   });
 });
 
