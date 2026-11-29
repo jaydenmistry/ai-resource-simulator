@@ -42,6 +42,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except build assets, which never accept input.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  // Everything except hashed build assets. The trailing slash matters: an unanchored prefix
+  // like "_next/static" or "robots.txt" also skipped "/_next/staticX" and "/robots.txtX",
+  // which fall through to the not-found page where Next will decode a Server Action.
+  matcher: ["/((?!_next/static/).*)"],
 };
