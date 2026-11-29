@@ -67,4 +67,11 @@ test("Server Action payloads and stray POSTs never reach React", async ({ reques
   expect((await request.get("/town")).status()).toBe(200);
   expect((await request.get("/robots.txt")).status()).toBe(200);
   expect((await request.get("/favicon.ico")).status()).toBe(200);
+  // Build assets load, but refuse writes cleanly instead of erroring.
+  const html = await (await request.get("/")).text();
+  const asset = html.match(/\/_next\/static\/[^"]+\.js/)?.[0];
+  expect(asset).toBeTruthy();
+  expect((await request.get(asset!)).status()).toBe(200);
+  expect((await request.post(asset!, { data: "x" })).status()).toBe(405);
+  expect((await request.post(asset!, { headers: { "next-action": "0" }, data: "x" })).status()).toBe(403);
 });
