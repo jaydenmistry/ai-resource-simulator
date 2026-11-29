@@ -60,6 +60,19 @@ describe("cross-site requests", () => {
     // A proxy rewriting Host can't break real visitors: the browser's same-origin signal wins.
     expect(isCrossSite(new Headers({ "sec-fetch-site": "same-origin", origin: "https://ai.example.test", host: "internal:3000" }))).toBe(false);
   });
+  it("doesn't false-403 old browsers (Origin only) behind Cloudflare and two Traefiks", () => {
+    const o = { origin: "https://ai.example.test" };
+    // Public host in Host, with or without a default port.
+    expect(isCrossSite(new Headers({ ...o, host: "ai.example.test" }))).toBe(false);
+    expect(isCrossSite(new Headers({ ...o, host: "ai.example.test:443" }))).toBe(false);
+    // Public host only in X-Forwarded-Host, in any position; Host is the internal hop.
+    expect(isCrossSite(new Headers({ ...o, "x-forwarded-host": "ai.example.test", host: "app:3000" }))).toBe(false);
+    expect(isCrossSite(new Headers({ ...o, "x-forwarded-host": "edge.internal, ai.example.test", host: "app:3000" }))).toBe(false);
+    // Still cross-site when nothing matches, including look-alikes.
+    expect(isCrossSite(new Headers({ origin: "https://ai.example.test.evil.example", host: "ai.example.test" }))).toBe(true);
+    expect(isCrossSite(new Headers({ origin: "https://evil.example", "x-forwarded-host": "", host: "" }))).toBe(true);
+    expect(isCrossSite(new Headers({ origin: "https://ai.example.test:8443", host: "ai.example.test" }))).toBe(true);
+  });
   it("returns 403 without spending a Gemini call", async () => {
     const res = await handleChat(req(json({ message: "hi", requestId: id() }), { "sec-fetch-site": "cross-site", origin: "https://evil.example" }), env());
     expect(res.status).toBe(403);
