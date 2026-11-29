@@ -55,6 +55,16 @@ test("Server Action payloads and stray POSTs never reach React", async ({ reques
   }
   expect((await request.put("/api/chat", { data: "{}" })).status()).toBe(405);
   expect((await request.delete("/api/chat")).status()).toBe(405);
+  // Paths that only look like excluded assets must still go through the proxy.
+  for (const path of ["/robots.txt", "/robots.txtx", "/favicon.icox", "/_next/staticx", "/_next/imagex"]) {
+    const res = await request.post(path, {
+      headers: { "next-action": "0".repeat(40), "content-type": "text/plain;charset=UTF-8" },
+      data: "x",
+    });
+    expect(res.status(), path).toBe(403);
+  }
   // Normal reads still work.
   expect((await request.get("/town")).status()).toBe(200);
+  expect((await request.get("/robots.txt")).status()).toBe(200);
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
 });
