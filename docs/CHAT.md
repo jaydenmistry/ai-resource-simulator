@@ -38,7 +38,7 @@ All of these are read at request time, never at build. Only `GEMINI_API_KEY` is 
 | `GEMINI_TIMEOUT_MS` | `20000` | the upstream call is aborted after this long (the client gives up at 30 s) |
 | `RATE_LIMIT_PER_MINUTE` | `30` | per client IP |
 | `RATE_LIMIT_PER_HOUR` | `300` | per client IP |
-| `GLOBAL_RATE_LIMIT_PER_MINUTE` | `120` | across all visitors (bounds spend if per-IP limits are evaded) |
+| `GLOBAL_RATE_LIMIT_PER_MINUTE` | `120` | across all visitors (bounds spend if per-IP limits are evaded); only requests that are about to call Gemini count, so invalid or duplicate posts can't use it up |
 | `MAX_CONCURRENT_REQUESTS` | `8` | Gemini calls in flight at once; extra requests get 429 |
 | `ORIGIN_AUTH_SECRET` | (off) | optional origin lock, see [SECURITY.md](SECURITY.md) |
 | `DAILY_REQUEST_CAP` | `1500` | total requests per UTC day, across all visitors |
@@ -47,7 +47,7 @@ All of these are read at request time, never at build. Only `GEMINI_API_KEY` is 
 
 **Classroom note:** everyone on campus Wi-Fi may share one public IP. With the defaults, the whole room shares 30 questions per minute. Raise `RATE_LIMIT_PER_MINUTE` for the demo if needed; the daily caps still bound total cost.
 
-The client IP is Cloudflare's `CF-Connecting-IP`, falling back to the first entry of `x-forwarded-for`, then `x-real-ip`, then `"unknown"`; only valid IP addresses are accepted. (Traefik doesn't trust incoming `x-forwarded-for`, so behind the proxy chain it names the proxy, not the visitor.) Cross-site browser requests get 403 and non-JSON bodies 400. See [SECURITY.md](SECURITY.md).
+The client IP is Cloudflare's `CF-Connecting-IP`, falling back to the first entry of `x-forwarded-for`, then `x-real-ip`, then `"unknown"`; only valid IP addresses are accepted. IPv6 clients are limited per /64 (one home or phone connection usually owns a whole /64, so rotating addresses inside it doesn't reset the limit), and IPv4-mapped IPv6 counts as IPv4. A campus network on IPv6 can therefore share one bucket, just like a NAT on IPv4. (Traefik doesn't trust incoming `x-forwarded-for`, so behind the proxy chain it names the proxy, not the visitor.) Cross-site browser requests get 403 and non-JSON bodies 400. See [SECURITY.md](SECURITY.md).
 
 **All limits are in-memory** (single container). Rate limits, duplicate ids, and the daily counters **reset when the server restarts**.
 
@@ -55,7 +55,7 @@ The client IP is Cloudflare's `CF-Connecting-IP`, falling back to the first entr
 
 `POST /api/chat` with body `{ message, requestId }` returns a `ChatResponse` (see `src/lib/types.ts`). `GET /api/chat` returns `{ maxInputChars, live }`, with no secrets.
 
-The checks run in this order: rate limit → body size/JSON → validation → duplicate id → API key → daily cap → Gemini → receipt.
+The checks run in this order: same-site check → per-IP rate limit → JSON content type → bounded body read → validation → duplicate id → API key → global rate limit → concurrency gate → daily cap → Gemini → receipt.
 
 | error | HTTP | when |
 |---|---|---|
