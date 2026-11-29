@@ -1,8 +1,8 @@
 /**
  * POST /api/chat logic, kept out of the route file so it can be tested.
- * Order: same-site check → rate limits (per IP, then global) → content type →
- * bounded body read → validate → duplicate → credentials → daily cap →
- * concurrency gate → Gemini → receipt. See docs/SECURITY.md.
+ * Order: same-site check → per-IP rate limit → content type → bounded body read →
+ * validate → duplicate → credentials → global rate limit → concurrency gate →
+ * daily cap → Gemini → receipt. See docs/SECURITY.md.
  */
 import type { ChatResponse } from "@/lib/types";
 import { generateAnswer } from "@/lib/gemini/client";
@@ -74,8 +74,6 @@ export async function handleChat(request: Request, env: NodeJS.ProcessEnv = proc
 
   const rate = limiter.hit(clientIp(request.headers));
   if (!rate.ok) return errorResponse("rate_limited", { retryAfter: rate.retryAfter });
-  const all = global.hit("all");
-  if (!all.ok) return errorResponse("rate_limited", { retryAfter: all.retryAfter });
 
   // JSON only: also forces a CORS preflight for any cross-origin script, which fails (no CORS headers).
   const type = request.headers.get("content-type") ?? "";
@@ -97,6 +95,11 @@ export async function handleChat(request: Request, env: NodeJS.ProcessEnv = proc
   if (dedupe.isDuplicate(v.value.requestId)) return errorResponse("duplicate");
 
   if (!config.apiKey) return errorResponse("missing_credentials");
+
+  // The global limit bounds Gemini spend, so only requests that will call Gemini count toward it.
+  // (Counting junk here would let a few clients lock everyone out with cheap invalid posts.)
+  const all = global.hit("all");
+  if (!all.ok) return errorResponse("rate_limited", { retryAfter: all.retryAfter });
 
   if (!gate.tryAcquire()) return errorResponse("rate_limited", { retryAfter: 5 });
   try {
