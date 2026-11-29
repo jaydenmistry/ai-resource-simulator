@@ -109,6 +109,22 @@ describe("cost bounds", () => {
     const res = await handleChat(req(json({ message: "a", requestId: id() }), { "cf-connecting-ip": "9.0.0.99" }), e);
     expect(res.status).toBe(429);
   });
+  it("doesn't let junk requests use up the global limit", async () => {
+    const e = env({ GLOBAL_RATE_LIMIT_PER_MINUTE: "3" });
+    // Many clients sending invalid, non-JSON or duplicate requests: none of these reach Gemini.
+    const dup = id();
+    await handleChat(req(json({ message: "a", requestId: dup }), { "cf-connecting-ip": "8.0.0.1" }), e);
+    for (let i = 0; i < 20; i++) {
+      const ip = { "cf-connecting-ip": `8.0.1.${i}` };
+      expect((await handleChat(req("not json", ip), e)).status).toBe(400);
+      expect((await handleChat(req(json({ message: "a", requestId: dup }), ip), e)).status).toBe(409);
+      expect((await handleChat(req("{}", { ...ip, "content-type": "text/plain" }), e)).status).toBe(400);
+    }
+    // Real questions from the class still get through (2 of the 3 slots remain).
+    expect((await handleChat(req(json({ message: "b", requestId: id() }), { "cf-connecting-ip": "8.0.2.1" }), e)).status).toBe(200);
+    expect((await handleChat(req(json({ message: "c", requestId: id() }), { "cf-connecting-ip": "8.0.2.2" }), e)).status).toBe(200);
+    expect(generateContent).toHaveBeenCalledTimes(3);
+  });
   it("caps Gemini calls in flight", async () => {
     let release!: () => void;
     generateContent.mockImplementation(() => new Promise((r) => (release = () => r(ok))));
