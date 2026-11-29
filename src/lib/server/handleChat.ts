@@ -27,12 +27,24 @@ export function isCrossSite(headers: Headers): boolean {
   const origin = headers.get("origin");
   if (!origin) return false;
   if (origin === "null") return true;
-  const host = (headers.get("x-forwarded-host") ?? headers.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  let originHost: string;
   try {
-    return new URL(origin).host.toLowerCase() !== host;
+    originHost = new URL(origin).host;
   } catch {
     return true;
   }
+  // Fallback for browsers without Sec-Fetch-Site. Behind Cloudflare and two Traefiks the public
+  // host may show up in Host or anywhere in X-Forwarded-Host, sometimes with a default port, so
+  // accept a match on any of them. (Only browsers send Origin honestly anyway; other clients can
+  // omit it, so being generous here costs nothing.)
+  const candidates = [...(headers.get("x-forwarded-host") ?? "").split(","), headers.get("host") ?? ""];
+  return !candidates.some((h) => sameHost(h, originHost));
+}
+
+/** Compare host[:port] values, treating :80 and :443 as no port. */
+function sameHost(a: string, b: string): boolean {
+  const norm = (h: string) => h.trim().toLowerCase().replace(/:(80|443)$/, "");
+  return norm(a) !== "" && norm(a) === norm(b);
 }
 
 /** Read at most `maxBytes` of the body; null if it's larger. Never buffers an oversized body. */
