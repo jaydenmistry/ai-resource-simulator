@@ -42,8 +42,8 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except hashed build assets. The trailing slash matters: an unanchored prefix
-  // like "_next/static" or "robots.txt" also skipped "/_next/staticX" and "/robots.txtX",
-  // which fall through to the not-found page where Next will decode a Server Action.
-  matcher: ["/((?!_next/static/).*)"],
+  // Every path, including hashed build assets. Any exclusion pattern risks a lookalike path
+  // ("/_next/staticX", "/robots.txtX") slipping past, which falls through to a page where Next
+  // decodes Server Actions. Static assets only ever need GET/HEAD, so the cost is one check.
+  matcher: ["/:path*"],
 };
