@@ -1,36 +1,7 @@
 import type { NextConfig } from "next";
 
-const isDev = process.env.NODE_ENV === "development";
-
-/**
- * Content Security Policy. Everything is same-origin: no third-party scripts, fonts,
- * images or APIs (Gemini is called from the server, never the browser).
- * 'unsafe-inline' scripts are needed for Next's inline bootstrap/RSC payload on
- * statically prerendered pages (nonces would force every page to render dynamically
- * and disable partial prerendering). The app renders no user-supplied HTML, and every
- * other directive is locked down. See docs/SECURITY.md.
- */
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "media-src 'none'",
-  "object-src 'none'",
-  "frame-src 'none'",
-  "child-src 'none'",
-  "worker-src 'self'",
-  "manifest-src 'self'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
-].join("; ");
-
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
+  // Content-Security-Policy is set per request with a nonce in src/proxy.ts.
   // HTTPS only for two years. No includeSubDomains/preload: other *.jmistry.com hosts aren't ours to commit.
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -51,8 +22,8 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for the production Docker image.
   output: "standalone",
   poweredByHeader: false,
-  cacheComponents: true,
-  partialPrefetching: true,
+  // No cacheComponents / partial prerendering: pages render per request so each one gets a
+  // fresh CSP nonce (Next can't put a nonce into a prerendered shell). See docs/SECURITY.md.
   // Never ship source maps to browsers.
   productionBrowserSourceMaps: false,
   async headers() {

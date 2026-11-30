@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { buildCsp, newNonce } from "@/lib/csp";
 
 /**
  * Request filter in front of every page and API route. See docs/SECURITY.md.
@@ -36,9 +37,24 @@ export function proxy(request: NextRequest) {
     return new NextResponse(null, { status: 403 });
   }
   const { pathname } = request.nextUrl;
-  if (SAFE_METHODS.has(request.method)) return NextResponse.next();
-  if (request.method === "POST" && ALLOWED_POST.has(pathname)) return NextResponse.next();
-  return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  const allowed = SAFE_METHODS.has(request.method) || (request.method === "POST" && ALLOWED_POST.has(pathname));
+  if (!allowed) return new NextResponse(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  return withNonceCsp(request);
+}
+
+/**
+ * Fresh nonce per request: Next reads it from the request's CSP header and stamps it on
+ * every script it renders, so the policy needs no 'unsafe-inline' for scripts.
+ */
+function withNonceCsp(request: NextRequest) {
+  const nonce = newNonce();
+  const csp = buildCsp(nonce);
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("content-security-policy", csp);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
 }
 
 export const config = {
