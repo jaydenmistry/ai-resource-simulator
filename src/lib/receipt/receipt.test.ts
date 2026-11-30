@@ -155,3 +155,13 @@ describe("comparisonFor", () => {
     expect(comparisonFor(lines.find((l) => l.id === "minerals")!)).toBeNull();
   });
 });
+describe("comparison plurals", () => {
+  it("uses the singular when the shown number rounds to 1", async () => {
+    const { comparisonFor } = await import("./comparisons");
+    const base = { id: "x", category: "water" as const, label: "x", kind: "modelled_estimate" as const, note: "", sourceIds: [] };
+    expect(comparisonFor({ ...base, value: 0.051, unit: "mL" })).toBe("about 1 drop of water");
+    expect(comparisonFor({ ...base, value: 0.075, unit: "mL" })).toBe("about 1.5 drops of water");
+    expect(comparisonFor({ ...base, category: "electricity", value: 0.0279, unit: "Wh" })).toBe("about 1 second of a 100 W TV");
+  });
+});
+

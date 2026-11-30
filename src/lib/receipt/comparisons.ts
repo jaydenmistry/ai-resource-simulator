@@ -16,11 +16,13 @@ export function comparisonFor(line: ReceiptLine): string | null {
   if (line.value === null || line.kind === "provider_reported") return null;
   if (line.unit === "Wh" && REFS.tvWatts) {
     const seconds = (line.value * 3600) / REFS.tvWatts.value;
-    return `about ${round(seconds)} ${seconds === 1 ? "second" : "seconds"} of a ${REFS.tvWatts.value} W TV`;
+    const shown = round(seconds);
+    return `about ${shown} ${shown === "1" ? "second" : "seconds"} of a ${REFS.tvWatts.value} W TV`;
   }
   if (line.unit === "mL" && REFS.dropMl) {
     const drops = line.value / REFS.dropMl.value;
-    return `about ${round(drops)} ${drops === 1 ? "drop" : "drops"} of water`;
+    const shown = round(drops);
+    return `about ${shown} ${shown === "1" ? "drop" : "drops"} of water`;
   }
   return null;
 }
