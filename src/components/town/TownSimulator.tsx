@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { UI_COPY } from "@/content/ui";
-import { COPY, GROUPS, type GroupId } from "@/lib/town/scenario";
+import { BUDGET, COPY, GROUPS, STEP, type GroupId } from "@/lib/town/scenario";
+import { readSession, writeSession } from "@/lib/sessionState";
 import {
   adjust,
   diffAllocations,
+  groupDemand,
   initialAllocation,
   remaining,
   setCredits,
@@ -24,6 +26,21 @@ const START = initialAllocation();
 const BUDGET_REASON = "town-budget-reason";
 /** How long the budget-wall caution stays up after the push. */
 const WALL_MS = 4000;
+
+const STORE_KEY = "receipt.town.v1";
+
+/** A stored split is used only if it's one the controls could have produced. */
+function isValidAllocation(v: unknown): v is Allocation {
+  if (!v || typeof v !== "object") return false;
+  const a = v as Record<string, unknown>;
+  let total = 0;
+  for (const g of GROUPS) {
+    const n = a[g.id];
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n % STEP !== 0 || n > groupDemand(g)) return false;
+    total += n;
+  }
+  return Object.keys(a).length === GROUPS.length && total <= BUDGET;
+}
 
 /** Short buzz on Android for the two moments that matter: a use turning off, and the budget wall. */
 function buzz() {
@@ -46,6 +63,21 @@ export default function TownSimulator() {
   useEffect(() => () => {
     if (wallTimer.current) clearTimeout(wallTimer.current);
   }, []);
+
+  // Keep this tab's split when the visitor leaves the town and comes back.
+  const restored = useRef(false);
+  useEffect(() => {
+    const saved = readSession(STORE_KEY, isValidAllocation);
+    if (saved && saved !== START) {
+      current.current = saved;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage
+      setAllocation(saved);
+    }
+    restored.current = true;
+  }, []);
+  useEffect(() => {
+    if (restored.current) writeSession(STORE_KEY, allocation);
+  }, [allocation]);
 
   const left = remaining(allocation);
   const diffs = diffAllocations(START, allocation);

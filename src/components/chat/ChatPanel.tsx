@@ -9,6 +9,27 @@ import type { ChatResponse } from "@/lib/types";
 import Composer from "./Composer";
 import { CHAT_COPY } from "./copy";
 import ExchangeCard, { type Entry } from "./ExchangeCard";
+import { readSession, writeSession } from "@/lib/sessionState";
+
+const STORE_KEY = "receipt.chat.v1";
+const MAX_STORED = 20;
+
+/** Only finished exchanges are restored; shape is checked so a stale or edited value can't break the page. */
+function isStoredEntries(v: unknown): v is Entry[] {
+  return (
+    Array.isArray(v) &&
+    v.length <= MAX_STORED &&
+    v.every(
+      (e) =>
+        e &&
+        typeof e === "object" &&
+        typeof e.key === "string" &&
+        typeof e.question === "string" &&
+        ((e.status === "done" && typeof e.answer === "string" && e.receipt && Array.isArray(e.receipt.lines)) ||
+          (e.status === "error" && typeof e.message === "string" && typeof e.error === "string")),
+    )
+  );
+}
 
 /** Client-side cap slightly above the server timeout so the server's answer wins. */
 const CLIENT_TIMEOUT_MS = 30_000;
@@ -73,6 +94,20 @@ export default function ChatPanel() {
   const [maxChars, setMaxChars] = useState(DEFAULT_MAX_INPUT_CHARS);
   const newestRef = useRef<HTMLElement>(null);
   const inFlight = useRef(false);
+  const restored = useRef(false);
+
+  // Restore this tab's conversation after mount (keeps server and client HTML identical).
+  useEffect(() => {
+    const saved = readSession(STORE_KEY, isStoredEntries);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage
+    if (saved?.length) setEntries(saved);
+    restored.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!restored.current) return;
+    writeSession(STORE_KEY, entries.filter((e) => e.status !== "pending").slice(0, MAX_STORED));
+  }, [entries]);
   const follow = useRef(false);
   useStopFollowingOnUserScroll(follow);
   const reduce = useReducedMotion();
