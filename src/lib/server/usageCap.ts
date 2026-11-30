@@ -1,6 +1,7 @@
 /**
  * Total daily usage cap across all visitors (bounds cost on Jayden's key).
- * The day rolls over at 00:00 UTC. In-memory: resets on restart.
+ * The day rolls over at midnight Pacific time, when Google resets the Gemini free-tier
+ * daily quota, so the app's cap and Google's line up. In-memory: resets on restart.
  */
 export class DailyUsageCap {
   private day = "";
@@ -12,10 +13,27 @@ export class DailyUsageCap {
     /** 0 disables the token cap. */
     private readonly tokenCap: number,
     private readonly now: () => number = Date.now,
+    private readonly timeZone = "America/Los_Angeles",
   ) {}
 
+  /** Wall-clock parts of `t` in the reset time zone. */
+  private parts(t: number) {
+    const f = new Intl.DateTimeFormat("en-CA", {
+      timeZone: this.timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    const p = Object.fromEntries(f.formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return { day: `${p.year}-${p.month}-${p.day}`, secs: Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second) };
+  }
+
   private roll() {
-    const today = new Date(this.now()).toISOString().slice(0, 10);
+    const today = this.parts(this.now()).day;
     if (today !== this.day) {
       this.day = today;
       this.requests = 0;
@@ -23,12 +41,9 @@ export class DailyUsageCap {
     }
   }
 
-  /** Seconds until the next UTC midnight. */
+  /** Seconds until the next midnight in the reset time zone (off by up to an hour on DST days). */
   private secondsToReset(): number {
-    const t = this.now();
-    const next = new Date(t);
-    next.setUTCHours(24, 0, 0, 0);
-    return Math.max(1, Math.ceil((next.getTime() - t) / 1000));
+    return Math.max(1, 86_400 - this.parts(this.now()).secs);
   }
 
   /** Reserve one request slot. Returns ok:false with retryAfter when the cap is hit. */

@@ -105,8 +105,9 @@ describe("duplicate detection", () => {
 });
 
 describe("daily usage cap", () => {
-  it("blocks after the request cap and resets at UTC midnight", () => {
-    const c = clock(Date.UTC(2026, 10, 28, 23, 59, 0));
+  it("blocks after the request cap and resets at midnight Pacific (Gemini's free-tier reset)", () => {
+    // 23:59 PST on Nov 28 is 07:59 UTC on Nov 29.
+    const c = clock(Date.UTC(2026, 10, 29, 7, 59, 0));
     const cap = new DailyUsageCap(2, 0, c.now);
     expect(cap.reserve().ok).toBe(true);
     expect(cap.reserve().ok).toBe(true);
@@ -115,6 +116,16 @@ describe("daily usage cap", () => {
     expect(r.retryAfter).toBe(60);
     c.advance(60_000);
     expect(cap.reserve().ok).toBe(true);
+  });
+
+  it("does not reset at UTC midnight", () => {
+    const c = clock(Date.UTC(2026, 10, 28, 23, 59, 0)); // 15:59 PST
+    const cap = new DailyUsageCap(1, 0, c.now);
+    expect(cap.reserve().ok).toBe(true);
+    c.advance(120_000); // 00:01 UTC, still 16:01 PST
+    const r = cap.reserve();
+    expect(r.ok).toBe(false);
+    expect(r.retryAfter).toBe(8 * 3600 - 60);
   });
 
   it("blocks once the token cap is reached", () => {
