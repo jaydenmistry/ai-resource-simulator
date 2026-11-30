@@ -1,8 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import { connection } from "next/server";
 import SiteHeader from "@/components/shell/SiteHeader";
 import MotionProvider from "@/components/ui/MotionProvider";
 import "./globals.css";
+
+// Only downloaded on devices without SF Pro: Apple devices match the system font first.
+const inter = Inter({ subsets: ["latin"], axes: ["opsz"], variable: "--font-inter", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "The Receipt · what AI costs",
@@ -16,7 +20,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Render per request so Next can stamp this request's CSP nonce on its scripts.
   await connection();
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans text-callout">
         <MotionProvider>
           <SiteHeader />

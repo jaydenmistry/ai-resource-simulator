@@ -63,8 +63,9 @@
 }
 
 @theme {
-  /* Platform fonts first: SF on Apple devices, Segoe UI on the classroom PC. */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* SF Pro on Apple devices (the system font; Apple's license doesn't allow serving it).
+     Everywhere else Inter, a free font drawn in the same style, served from this site. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", var(--font-inter), system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   /* Type scale: size, weight, leading and tracking move together (tighter as text grows). */
