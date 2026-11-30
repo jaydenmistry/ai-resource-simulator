@@ -20,7 +20,7 @@ The site has no accounts, no database, no cookies and no user data. The things w
 |---|---|---|
 | Key leak | Key only read server-side at request time; never `NEXT_PUBLIC_`; never logged; error messages never include upstream text. Verified absent from git history, client bundles, served pages, image files and logs. `.env` is gitignored, dockerignored, and mode 600 locally. | `src/lib/server/config.ts`, `errors.ts`, `.gitignore`, `.dockerignore` |
 | Quota abuse from one client | Per-IP limits (30/min, 300/h) keyed on Cloudflare's `CF-Connecting-IP`; IP values validated so junk can't become a key. IPv6 clients are bucketed per /64 (every home or phone owns one, so rotating addresses inside it doesn't reset the limit); IPv4-mapped IPv6 counts as IPv4. | `ip.ts`, `rateLimit.ts` |
-| Quota abuse from many clients / forged IPs | Global limit (120/min across everyone, counted only for requests that would actually call Gemini, so cheap junk can't use it up and lock out the class), at most 8 Gemini calls in flight, daily caps (1,500 requests, 1M tokens), 400 output tokens and 600 input characters per question, 20 s timeout. | `handleChat.ts`, `state.ts`, `usageCap.ts`, `config.ts` |
+| Quota abuse from many clients / forged IPs | Global limit (120/min across everyone, counted only for requests that would actually call Gemini, so cheap junk can't use it up and lock out the class), at most 8 Gemini calls in flight, daily caps (450 requests, under the Gemini free tier's ~500/day, resetting with it at midnight Pacific; 1M tokens), 400 output tokens and 600 input characters per question, 20 s timeout. | `handleChat.ts`, `state.ts`, `usageCap.ts`, `config.ts` |
 | Other websites spending the quota through visitors' browsers | Cross-site requests refused (`Sec-Fetch-Site` / `Origin`), JSON content type required (forces a CORS preflight that fails). | `isCrossSite` in `handleChat.ts` |
 | Memory exhaustion | Request body streamed with a byte cap (never buffered past ~4.6 KB); duplicate-id cache and rate-limiter maps capped. | `readBodyLimited`, `dedupe.ts`, `rateLimit.ts` |
 | Framework RCE (React Server Components) | `src/proxy.ts` runs on **every** path (no exclusions, so lookalike paths like `/robots.txtX` can't slip past) and refuses any request carrying `Next-Action` and any non-GET request except `POST /api/chat`, so React's Server Function decoder never sees attacker input. See "Known issue" below. | `src/proxy.ts` |
@@ -85,9 +85,12 @@ and run the full test suite. Keep `src/proxy.ts` either way.
    certificate for `ai.jmistry.com`, otherwise Full; **Always Use HTTPS** on; minimum TLS 1.2;
    a **WAF rate-limiting rule** on `/api/chat` (e.g. block an IP above 20 requests per 10 seconds);
    Bot Fight Mode on.
-3. **Gemini key.** In Google Cloud Console → Credentials: restrict the key to the **Generative
-   Language API**; set a **quota limit** and a **budget alert** on the project. If the key was ever
-   pasted anywhere public, rotate it and update Dokploy.
+3. **Gemini key (free tier, no billing account).** No charges are possible, so the cost risk is
+   gone; the risk is someone using up the ~500 free requests a day before class. The app's cap
+   (450/day, resetting with Google's quota at midnight Pacific) stops first with a clear message.
+   In Google Cloud Console → Credentials, restrict the key to the **Generative Language API**, and
+   optionally to the server's outbound IP (`69.61.110.26`) if that IP is stable. Note that Google
+   may use free-tier prompts to improve its products, so the class shouldn't type personal details.
 4. **Same server, other doors.** The edge Traefik also routes the Dokploy dashboard and the Proxmox
    UI (`apps/dokploy.yml`, `apps/proxmox.yml`). Anyone who gets into either owns this site too.
    Make sure both use strong unique passwords and 2FA, or put them behind Authentik/a VPN only.
