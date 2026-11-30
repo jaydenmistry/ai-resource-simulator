@@ -63,9 +63,8 @@
 }
 
 @theme {
-  /* SF Pro on Apple devices (the system font; Apple's license doesn't allow serving it).
-     Everywhere else Inter, a free font drawn in the same style, served from this site. */
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", var(--font-inter), system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  /* SF Pro everywhere: the system copy on Apple devices, the site's own copy elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-sf), system-ui, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   /* Type scale: size, weight, leading and tracking move together (tighter as text grows). */
