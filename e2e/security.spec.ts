@@ -12,6 +12,9 @@ for (const path of ["/", "/town", "/sources"]) {
     const h = res!.headers();
     expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(h["content-security-policy"]).toContain("object-src 'none'");
+    const scriptSrc = h["content-security-policy"].split(";").find((d) => d.trim().startsWith("script-src"))!;
+    expect(scriptSrc).not.toContain("unsafe-inline");
+    expect(scriptSrc).toMatch(/'nonce-[A-Za-z0-9+/=]{16,}'/);
     expect(h["x-frame-options"]).toBe("DENY");
     expect(h["x-content-type-options"]).toBe("nosniff");
     expect(h["strict-transport-security"]).toMatch(/max-age=\d+/);
