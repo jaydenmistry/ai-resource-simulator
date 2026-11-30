@@ -41,8 +41,8 @@ All of these are read at request time, never at build. Only `GEMINI_API_KEY` is 
 | `GLOBAL_RATE_LIMIT_PER_MINUTE` | `120` | across all visitors (bounds spend if per-IP limits are evaded); only requests that are about to call Gemini count, so invalid or duplicate posts can't use it up |
 | `MAX_CONCURRENT_REQUESTS` | `8` | Gemini calls in flight at once; extra requests get 429 |
 | `ORIGIN_AUTH_SECRET` | (off) | optional origin lock, see [SECURITY.md](SECURITY.md) |
-| `DAILY_REQUEST_CAP` | `1500` | total requests per UTC day, across all visitors |
-| `DAILY_TOKEN_CAP` | `1000000` | total tokens per UTC day (`0` disables it) |
+| `DAILY_REQUEST_CAP` | `450` | total requests per day (midnight Pacific, matching Gemini's free-tier reset), across all visitors; stays under the ~500/day free quota |
+| `DAILY_TOKEN_CAP` | `1000000` | total tokens per day (Pacific) (`0` disables it) |
 | `DUPLICATE_TTL_MS` | `600000` | how long a `requestId` is remembered |
 
 **Classroom note:** everyone on campus Wi-Fi may share one public IP. With the defaults, the whole room shares 30 questions per minute. Raise `RATE_LIMIT_PER_MINUTE` for the demo if needed; the daily caps still bound total cost.
@@ -62,7 +62,7 @@ The checks run in this order: same-site check → per-IP rate limit → JSON con
 | `invalid_input` | 400 | bad JSON, empty or too-long message, bad `requestId` |
 | `duplicate` | 409 | `requestId` already seen within the TTL |
 | `rate_limited` | 429 + `Retry-After` | per-IP minute/hour limit |
-| `usage_cap_reached` | 429 + `Retry-After` (until 00:00 UTC) | daily request/token cap |
+| `usage_cap_reached` | 429 + `Retry-After` (until midnight Pacific) | daily request/token cap |
 | `missing_credentials` | 503 | no key set (checked per request), or upstream 401/403/"API key not valid" |
 | `quota_exhausted` | 503 + `Retry-After: 60` | upstream 429 / `RESOURCE_EXHAUSTED` |
 | `timeout` | 504 | abort after `GEMINI_TIMEOUT_MS`, or upstream deadline |

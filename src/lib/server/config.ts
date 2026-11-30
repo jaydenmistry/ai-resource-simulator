@@ -47,7 +47,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): ChatConfig {
     ratePerHour: intFromEnv(env, "RATE_LIMIT_PER_HOUR", 300, 1),
     globalRatePerMinute: intFromEnv(env, "GLOBAL_RATE_LIMIT_PER_MINUTE", 120, 1),
     maxConcurrent: intFromEnv(env, "MAX_CONCURRENT_REQUESTS", 8, 1),
-    dailyRequestCap: intFromEnv(env, "DAILY_REQUEST_CAP", 1500, 1),
+    dailyRequestCap: intFromEnv(env, "DAILY_REQUEST_CAP", 450, 1),
     dailyTokenCap: intFromEnv(env, "DAILY_TOKEN_CAP", 1_000_000, 0),
     duplicateTtlMs: intFromEnv(env, "DUPLICATE_TTL_MS", 10 * 60_000, 1000),
   };

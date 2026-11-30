@@ -47,8 +47,8 @@ All of these are read at request time, so changing one only needs a restart, not
 | `GLOBAL_RATE_LIMIT_PER_MINUTE` | `120` | Across all visitors; caps spend even if per-IP limits are evaded. |
 | `MAX_CONCURRENT_REQUESTS` | `8` | Gemini calls in flight at once. |
 | `ORIGIN_AUTH_SECRET` | (off) | Optional origin lock: when set, requests must carry the same `X-Origin-Auth` header (added by a Cloudflare Transform Rule). See [docs/SECURITY.md](docs/SECURITY.md). |
-| `DAILY_REQUEST_CAP` | `1500` | Total live answers per UTC day, across everyone. |
-| `DAILY_TOKEN_CAP` | `1000000` | Total tokens per UTC day (`0` = off). |
+| `DAILY_REQUEST_CAP` | `450` | Total live answers per day across everyone, resetting at midnight Pacific with Gemini's free-tier quota (about 500/day). Raise it only on a paid tier. |
+| `DAILY_TOKEN_CAP` | `1000000` | Total tokens per day (Pacific) (`0` = off). |
 | `DUPLICATE_TTL_MS` | `600000` | How long a submitted request id is remembered, to block double submits. |
 
 Security model, protections and the remaining infrastructure steps: [docs/SECURITY.md](docs/SECURITY.md).
