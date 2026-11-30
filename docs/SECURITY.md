@@ -24,7 +24,7 @@ The site has no accounts, no database, no cookies and no user data. The things w
 | Other websites spending the quota through visitors' browsers | Cross-site requests refused (`Sec-Fetch-Site` / `Origin`), JSON content type required (forces a CORS preflight that fails). | `isCrossSite` in `handleChat.ts` |
 | Memory exhaustion | Request body streamed with a byte cap (never buffered past ~4.6 KB); duplicate-id cache and rate-limiter maps capped. | `readBodyLimited`, `dedupe.ts`, `rateLimit.ts` |
 | Framework RCE (React Server Components) | `src/proxy.ts` runs on **every** path (no exclusions, so lookalike paths like `/robots.txtX` can't slip past) and refuses any request carrying `Next-Action` and any non-GET request except `POST /api/chat`, so React's Server Function decoder never sees attacker input. See "Known issue" below. | `src/proxy.ts` |
-| XSS | React escapes all text; no `dangerouslySetInnerHTML`, `eval` or HTML from users or the model. CSP limits scripts, connections, frames, objects, base URL and form targets to this origin. | `next.config.ts` |
+| XSS | React escapes all text; no `dangerouslySetInnerHTML`, `eval` or HTML from users or the model. Nonce-based CSP: a fresh 128-bit nonce per request, and scripts run only if they carry it (`'strict-dynamic'`, **no `'unsafe-inline'` or `'unsafe-eval'` for scripts**). Connections, frames, objects, base URL and form targets are limited to this origin or blocked. Styles keep `'unsafe-inline'` because animated components set style attributes, which can't carry a nonce. | `src/proxy.ts`, `src/lib/csp.ts` |
 | Clickjacking | `frame-ancestors 'none'` and `X-Frame-Options: DENY`. | `next.config.ts` |
 | Downgrade / sniffing / leaks | HSTS (2 years), `nosniff`, strict referrer policy, Permissions-Policy denying sensors/camera/mic/payment, COOP/CORP same-origin, no `X-Powered-By`, no browser source maps. API responses `no-store` + `noindex`. | `next.config.ts` |
 | Offensive output on the projector | Gemini safety settings block medium-and-above harassment, hate, sexual and dangerous content; the system prompt keeps answers classroom-appropriate and resists "ignore your instructions". | `src/lib/gemini/client.ts`, `prompt.ts` |
@@ -33,6 +33,14 @@ The site has no accounts, no database, no cookies and no user data. The things w
 
 Every row above has a unit test (`src/lib/server/security.test.ts`, `src/proxy.test.ts`) or an
 end-to-end test (`e2e/security.spec.ts`), and the e2e suite fails on any CSP violation in the browser.
+
+### Why pages render per request
+
+Next.js can only put a nonce on scripts it renders for a specific request, so static prerendering
+and Cache Components are off and the root layout awaits `connection()`. The pages are small
+(about 25 ms to render). Because pages no longer stay mounted in the background, the
+conversation and the town split are kept per tab in `sessionStorage` (validated on read, cleared
+when the tab closes, never sent anywhere).
 
 ## Independent review
 
