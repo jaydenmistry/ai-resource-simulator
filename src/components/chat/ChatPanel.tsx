@@ -1,10 +1,11 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import TownCta from "@/components/shell/TownCta";
 import { DEFAULT_MAX_INPUT_CHARS, DEFAULT_MODEL } from "@/lib/server/config";
-import { EXAMPLE_ANSWER, EXAMPLE_QUESTION, exampleReceipt } from "@/lib/receipt/example";
+import { ARCHIVE_DATE, EXAMPLE_ANSWER, EXAMPLE_QUESTION, exampleReceipt } from "@/lib/receipt/example";
 import type { ChatResponse } from "@/lib/types";
 import Composer from "./Composer";
 import { CHAT_COPY } from "./copy";
@@ -87,7 +88,44 @@ function useStopFollowingOnUserScroll(follow: RefObject<boolean>) {
   }, [follow]);
 }
 
-export default function ChatPanel() {
+/** Archived Ask page: a plain notice and the labeled example receipt, no composer. */
+function ArchivedChat() {
+  const entry: Entry = {
+    key: "archive-example",
+    question: EXAMPLE_QUESTION,
+    status: "done",
+    answer: EXAMPLE_ANSWER,
+    receipt: exampleReceipt(DEFAULT_MODEL, ARCHIVE_DATE),
+  };
+  return (
+    <div className="flex flex-col gap-8">
+      <section aria-labelledby="archive-title" className="rounded-card bg-card px-4 py-4 shadow-sm ring-1 ring-line sm:px-5">
+        <h2 id="archive-title" className="text-headline">
+          {CHAT_COPY.archiveTitle}
+        </h2>
+        <p className="mt-1 text-body text-muted">{CHAT_COPY.archiveBody}</p>
+        <p className="mt-2 text-body text-muted">
+          {CHAT_COPY.archiveStillWorks}{" "}
+          <Link href="/town" className="font-semibold text-accent underline-offset-2 hover:underline">
+            The town
+          </Link>{" "}
+          and{" "}
+          <Link href="/sources" className="font-semibold text-accent underline-offset-2 hover:underline">
+            How we know
+          </Link>
+          .
+        </p>
+      </section>
+      <ExchangeCard entry={entry} onShowExample={() => {}} footer={<TownCta />} />
+    </div>
+  );
+}
+
+export default function ChatPanel({ live = true }: { live?: boolean }) {
+  return live ? <LiveChat /> : <ArchivedChat />;
+}
+
+function LiveChat() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);

@@ -33,4 +33,9 @@ export const CHAT_COPY = {
   badReply: "The server sent an unexpected reply. Please try again.",
   noConnection: "Couldn't reach the server. Check the connection and try again.",
   clientTimeout: "The AI took too long to answer. Please try again.",
+  /** Shown instead of the composer when the server has no API key (the project is archived). */
+  archiveTitle: "Live answers are turned off",
+  archiveBody:
+    "This chatbot was live for a class presentation in AI for Humans (ARTI 2130, Fall 2026), and it's turned off now. Below is an example of the receipt every answer came with, worked out the same way a live one was.",
+  archiveStillWorks: "Still working:",
 } as const;
