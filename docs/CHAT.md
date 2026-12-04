@@ -31,7 +31,7 @@ All of these are read at request time, never at build. Only `GEMINI_API_KEY` is 
 
 | var | default | meaning |
 |---|---|---|
-| `GEMINI_API_KEY` | (none) | Server-only. If missing, requests return `missing_credentials`. Never use a `NEXT_PUBLIC_` prefix. |
+| `GEMINI_API_KEY` | (none) | Server-only. If missing, the Ask page switches to archive mode (a notice and the labeled example receipt, no question box) and POSTs return `missing_credentials`. Never use a `NEXT_PUBLIC_` prefix. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | model id |
 | `MAX_INPUT_CHARS` | `600` | max question length; validated on the server and enforced in the textarea (fetched via `GET /api/chat`) |
 | `MAX_OUTPUT_TOKENS` | `400` | output cap per answer |
